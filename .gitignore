@@ -1,20 +1,85 @@
 # ==============================================================
 # .gitignore — Workspace JARVIS / Rayane
+# Objectif : zéro fuite de clé API ou donnée sensible.
+# ==============================================================
+# Règle d'or : en cas de doute sur un fichier → l'ajouter ici.
+# Si une clé a déjà été committée → la révoquer immédiatement
+# sur la console du service (Anthropic, OpenRouter, Notion…),
+# puis utiliser `git filter-repo` pour purger l'historique.
 # ==============================================================
 
-# --- Secrets (JAMAIS committer) -----------------------------
+
+# ============================================================
+# 🔐 SECRETS & CLÉS API — Section critique
+# ============================================================
+
+# Fichiers .env (toutes variantes)
 .env
-.env.local
-.env.*.local
-.env.production
+.env.*
+!.env.example          # exception : le template PEUT être commité
+
+# Fichiers de config contenant des credentials
+config.json
+config.local.json
+credentials.json
+secrets.json
+secrets.yaml
+secrets.yml
+auth.json
+token.json
+
+# Patterns de nommage typiques des secrets
+*secret*
+*secrets*
+*credential*
+*credentials*
+*_token*
+*_key*
+*_api_key*
+*_private*
+*apikey*
+*api-key*
+
+# Clés cryptographiques et certificats
 *.key
 *.pem
 *.p12
 *.pfx
-*_secret*
-*_private*
+*.cer
+*.crt
+*.der
+*.keystore
+*.jks
+id_rsa
+id_rsa.pub
+id_ed25519
+id_ed25519.pub
+*.ppk
 
-# --- macOS --------------------------------------------------
+# Fichiers de service accounts (Google, Firebase, GCP)
+service-account*.json
+*-service-account.json
+firebase-adminsdk*.json
+gcp-key*.json
+google-credentials*.json
+
+# Tokens et sessions
+*.token
+.netrc
+.npmrc            # peut contenir NPM_TOKEN
+.pypirc           # peut contenir token PyPI
+
+# Fichiers de config d'outils pouvant contenir des secrets
+.anthropic
+.openai
+.notion
+.vercel
+
+
+# ============================================================
+# 🍎 macOS
+# ============================================================
+
 .DS_Store
 .DS_Store?
 ._*
@@ -22,8 +87,14 @@
 .Trashes
 Icon?
 Thumbs.db
+.AppleDouble
+.LSOverride
 
-# --- Éditeurs -----------------------------------------------
+
+# ============================================================
+# 🖊️ Éditeurs
+# ============================================================
+
 .vscode/
 .idea/
 *.swp
@@ -31,16 +102,27 @@ Thumbs.db
 *~
 .project
 .settings/
+*.sublime-project
+*.sublime-workspace
 
-# --- Node.js ------------------------------------------------
+
+# ============================================================
+# 🟨 Node.js
+# ============================================================
+
 node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 .npm
+package-lock.json    # optionnel : décommenter si tu veux l'ignorer
 
-# --- Python -------------------------------------------------
+
+# ============================================================
+# 🐍 Python
+# ============================================================
+
 __pycache__/
 *.py[cod]
 *$py.class
@@ -48,37 +130,85 @@ __pycache__/
 .venv/
 venv/
 env/
+ENV/
 .Python
 *.egg-info/
-dist/
-build/
 *.egg
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 htmlcov/
 .coverage
-*.log
+.coverage.*
+coverage.xml
+pip-log.txt
+pip-delete-this-directory.txt
 
-# --- Build / Deploy -----------------------------------------
-.next/
-.nuxt/
-out/
+
+# ============================================================
+# 📦 Build & Deploy
+# ============================================================
+
 dist/
 build/
+out/
+.next/
+.nuxt/
 .vercel/
 .netlify/
+.turbo/
 
-# --- Données sensibles / volumineuses -----------------------
+
+# ============================================================
+# 🐳 Docker
+# ============================================================
+
+.docker/
+docker-compose.override.yml   # souvent utilisé pour surcharger avec des secrets locaux
+
+
+# ============================================================
+# 📓 Jupyter
+# ============================================================
+
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+
+# ============================================================
+# 📥 context/import — Données sources (volumineuses ou sensibles)
+# ============================================================
+
 context/import/*.pdf
 context/import/*.docx
+context/import/*.doc
 context/import/*.xlsx
+context/import/*.xls
 context/import/*.csv
 context/import/*.zip
-# Décommenter si tu veux ignorer tous les imports :
-# context/import/
+context/import/*.tar
+context/import/*.tar.gz
+context/import/*.rar
+# Pour ignorer TOUT le contenu import (décommenter si nécessaire) :
+# context/import/*
+# !context/import/.gitkeep
 
-# --- Logs et fichiers temporaires ---------------------------
+
+# ============================================================
+# 🦙 Ollama — Modèles locaux (très volumineux)
+# ============================================================
+
+models/
+*.gguf
+*.bin
+*.safetensors
+*.onnx
+
+
+# ============================================================
+# 🗑️ Logs, temporaires, backups
+# ============================================================
+
 *.log
 logs/
 *.tmp
@@ -88,15 +218,6 @@ logs/
 .cache/
 tmp/
 temp/
-
-# --- Jupyter ------------------------------------------------
-.ipynb_checkpoints/
-*.ipynb_checkpoints
-
-# --- Docker -------------------------------------------------
-.docker/
-
-# --- Ollama (modèles locaux volumineux) ---------------------
-models/
-*.gguf
-*.bin
+*.pid
+*.seed
+*.pid.lock
