@@ -253,6 +253,19 @@
   .modal-label { font-size:9px; letter-spacing:2px; color:var(--text3); text-transform:uppercase; margin-bottom:6px; }
   .modal-content { font-size:12px; color:var(--text2); line-height:1.7; }
 
+  /* GRAPHE OBSIDIAN */
+  #graph-page { height: calc(100vh - 56px); flex-direction: column; }
+  #graph-page.active { display: flex !important; }
+  .graph-wrap { flex: 1; position: relative; margin: 8px 24px 24px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--bg); }
+  #obsidian-graph { width: 100%; height: 100%; display: block; cursor: grab; }
+  .graph-hint { padding: 16px 24px 0; font-size:10px; letter-spacing:3px; color:var(--text2); flex-shrink: 0; }
+  .graph-legend { position: absolute; bottom: 16px; left: 16px; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 10px; color: var(--text2); letter-spacing: 1px; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .graph-controls { position: absolute; top: 16px; right: 16px; display: flex; flex-direction: column; gap: 6px; }
+  .graph-btn { width: 32px; height: 32px; border: 1px solid var(--border); background: var(--panel); color: var(--text2); border-radius: 4px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; font-family: inherit; line-height: 1; }
+  .graph-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(0,212,255,0.08); }
+
   ::-webkit-scrollbar { width:6px; height:6px; }
   ::-webkit-scrollbar-track { background:transparent; }
   ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
@@ -281,6 +294,7 @@
     <button class="nav-btn" onclick="showPage('roadmap')">ROADMAP</button>
     <button class="nav-btn" onclick="showPage('actions')">ACTIONS</button>
     <button class="nav-btn" onclick="showPage('chat')">CHAT IA</button>
+    <button class="nav-btn" onclick="showPage('graph')">GRAPHE</button>
   </nav>
   <div class="status-bar">
     <div class="status-dot"></div>
@@ -461,6 +475,29 @@
     <div class="chat-input-wrapper">
       <textarea class="chat-input" id="chat-input" placeholder="Pose une question à JARVIS... (Entrée = envoyer · Maj+Entrée = nouvelle ligne)" rows="1"></textarea>
       <button class="send-btn" id="send-btn" onclick="sendMessage()">➤</button>
+    </div>
+  </div>
+</div>
+
+<!-- GRAPHE OBSIDIAN -->
+<div class="page" id="graph-page">
+  <div class="graph-hint">
+    GRAPHE OBSIDIAN — <span class="text-accent">Projets & connexions</span>
+    <span style="color:var(--text3)"> · Clic sur un nœud pour les détails · Drag pour déplacer · Scroll pour zoomer</span>
+  </div>
+  <div class="graph-wrap">
+    <canvas id="obsidian-graph"></canvas>
+    <div class="graph-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#00d4ff"></div>Centre / Interfaces</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div>MVP urgent</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div>En cours</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#a855f7"></div>Knowledge</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#10b981"></div>Outils tech</div>
+    </div>
+    <div class="graph-controls">
+      <button class="graph-btn" onclick="graphZoomIn()" title="Zoom +">+</button>
+      <button class="graph-btn" onclick="graphZoomOut()" title="Zoom −">−</button>
+      <button class="graph-btn" onclick="graphReset()" title="Recentrer">⌂</button>
     </div>
   </div>
 </div>
@@ -768,13 +805,14 @@ function showPage(name) {
   const page = document.getElementById(name + '-page');
   if (page) page.classList.add('active');
 
-  // Chat needs flex
-  if (name === 'chat') {
+  // Chat and graph need flex
+  if (name === 'chat' || name === 'graph') {
     page.style.display = 'flex';
   }
+  if (name === 'graph') setTimeout(initObsidianGraph, 60);
 
   // Highlight nav
-  const labels = { dashboard:'SITUATION', projects:'PROJETS', roadmap:'ROADMAP', actions:'ACTIONS', chat:'CHAT' };
+  const labels = { dashboard:'SITUATION', projects:'PROJETS', roadmap:'ROADMAP', actions:'ACTIONS', chat:'CHAT IA', graph:'GRAPHE' };
   document.querySelectorAll('.nav-btn').forEach(b => {
     if (b.textContent.trim() === labels[name]) b.classList.add('active');
   });
@@ -954,6 +992,274 @@ async function sendMessage() {
   } finally {
     isLoading = false;
     document.getElementById('send-btn').disabled = false;
+  }
+}
+
+// =============================================
+// GRAPHE OBSIDIAN — Force-directed graph
+// =============================================
+
+const GRAPH_NODES = [
+  { id:'rayane',     label:'RAYANE',          color:'#00d4ff', size:20 },
+  { id:'cabinet',    label:'Cabinet IA',      color:'#0088cc', size:13 },
+  { id:'coffre',     label:'Coffre-fort IA',  color:'#f59e0b', size:12 },
+  { id:'intake',     label:'Agent Juridique', color:'#ef4444', size:14 },
+  { id:'obsidian',   label:'Second Cerveau',  color:'#a855f7', size:12 },
+  { id:'interfaces', label:'Interfaces',      color:'#00d4ff', size:11 },
+  { id:'trading',    label:'Trading IA',      color:'#10b981', size:10 },
+  { id:'jarvis',     label:'JARVIS',          color:'#00ff88', size:13 },
+  { id:'n8n',        label:'n8n',             color:'#f97316', size: 9 },
+  { id:'llamaindex', label:'LlamaIndex',      color:'#10b981', size: 9 },
+  { id:'ollama',     label:'Ollama',          color:'#10b981', size: 9 },
+  { id:'python',     label:'Python',          color:'#3b82f6', size: 9 },
+  { id:'claude',     label:'Claude API',      color:'#00d4ff', size: 9 },
+  { id:'notion',     label:'Notion',          color:'#6a8ab0', size: 8 },
+  { id:'tally',      label:'Tally.so',        color:'#6a8ab0', size: 8 },
+  { id:'openrouter', label:'OpenRouter',      color:'#10b981', size: 8 },
+];
+
+const GRAPH_EDGES = [
+  {s:'rayane',t:'cabinet'}, {s:'rayane',t:'intake'}, {s:'rayane',t:'obsidian'},
+  {s:'rayane',t:'jarvis'}, {s:'rayane',t:'coffre'}, {s:'rayane',t:'interfaces'}, {s:'rayane',t:'trading'},
+  {s:'cabinet',t:'coffre'}, {s:'cabinet',t:'intake'},
+  {s:'coffre',t:'llamaindex'}, {s:'coffre',t:'ollama'}, {s:'coffre',t:'python'},
+  {s:'intake',t:'n8n'}, {s:'intake',t:'notion'}, {s:'intake',t:'tally'}, {s:'intake',t:'openrouter'},
+  {s:'obsidian',t:'ollama'}, {s:'obsidian',t:'llamaindex'},
+  {s:'jarvis',t:'claude'}, {s:'jarvis',t:'interfaces'},
+  {s:'interfaces',t:'openrouter'}, {s:'trading',t:'python'},
+  {s:'python',t:'llamaindex'}, {s:'claude',t:'openrouter'},
+];
+
+let graphInstance = null;
+
+function initObsidianGraph() {
+  const canvas = document.getElementById('obsidian-graph');
+  if (!canvas) return;
+  const wrap = canvas.parentElement;
+  canvas.width  = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+  if (graphInstance) graphInstance.stop();
+  graphInstance = new ForceGraph(canvas);
+  const nodes = GRAPH_NODES.map(n => ({
+    ...n, x:(Math.random()-0.5)*320, y:(Math.random()-0.5)*320, vx:0, vy:0
+  }));
+  const c = nodes.find(n => n.id === 'rayane');
+  if (c) { c.x=0; c.y=0; }
+  graphInstance.load(nodes, GRAPH_EDGES);
+  graphInstance.start();
+}
+
+function graphZoomIn()  { if (graphInstance) graphInstance.zoom(1.2); }
+function graphZoomOut() { if (graphInstance) graphInstance.zoom(0.83); }
+function graphReset()   { if (graphInstance) graphInstance.resetView(); }
+
+class ForceGraph {
+  constructor(canvas) {
+    this.canvas  = canvas;
+    this.ctx     = canvas.getContext('2d');
+    this.nodes   = [];
+    this.edges   = [];
+    this.scale   = 1;
+    this.ox      = canvas.width  / 2;
+    this.oy      = canvas.height / 2;
+    this.drag    = null;
+    this.pan     = false;
+    this.lm      = null;
+    this.hovered = null;
+    this.raf     = null;
+    this.tick    = 0;
+    this.dragStart = null;
+    this._bind();
+  }
+
+  load(nodes, edges) {
+    this.nodes = nodes;
+    this.edges = edges;
+    this.ox = this.canvas.width  / 2;
+    this.oy = this.canvas.height / 2;
+  }
+
+  start() { this._loop(); }
+  stop()  { if (this.raf) cancelAnimationFrame(this.raf); }
+
+  zoom(f) {
+    const cx = this.canvas.width/2, cy = this.canvas.height/2;
+    const ns = Math.max(0.2, Math.min(4, this.scale*f));
+    this.ox = cx + (this.ox-cx)*(ns/this.scale);
+    this.oy = cy + (this.oy-cy)*(ns/this.scale);
+    this.scale = ns;
+  }
+
+  resetView() {
+    this.scale = 1;
+    this.ox = this.canvas.width/2;
+    this.oy = this.canvas.height/2;
+  }
+
+  _world(x,y) { return {x:(x-this.ox)/this.scale, y:(y-this.oy)/this.scale}; }
+
+  _nodeAt(x,y) {
+    const {x:wx,y:wy} = this._world(x,y);
+    return this.nodes.find(n => Math.hypot(n.x-wx, n.y-wy) < n.size+6);
+  }
+
+  _simulate() {
+    const K=130, REP=4200, DAMP=0.82, ALPHA=0.08;
+
+    for (let i=0; i<this.nodes.length; i++) {
+      for (let j=i+1; j<this.nodes.length; j++) {
+        const a=this.nodes[i], b=this.nodes[j];
+        const dx=b.x-a.x, dy=b.y-a.y;
+        const d=Math.max(Math.sqrt(dx*dx+dy*dy),1);
+        const f=REP/(d*d);
+        a.vx-=(dx/d)*f; a.vy-=(dy/d)*f;
+        b.vx+=(dx/d)*f; b.vy+=(dy/d)*f;
+      }
+    }
+
+    for (const e of this.edges) {
+      const s=this.nodes.find(n=>n.id===e.s), t=this.nodes.find(n=>n.id===e.t);
+      if (!s||!t) continue;
+      const dx=t.x-s.x, dy=t.y-s.y;
+      const d=Math.max(Math.sqrt(dx*dx+dy*dy),1);
+      const f=(d-K)*ALPHA;
+      s.vx+=(dx/d)*f; s.vy+=(dy/d)*f;
+      t.vx-=(dx/d)*f; t.vy-=(dy/d)*f;
+    }
+
+    for (const n of this.nodes) {
+      if (n.id!=='rayane') { n.vx-=n.x*0.008; n.vy-=n.y*0.008; }
+    }
+
+    for (const n of this.nodes) {
+      if (n===this.drag) continue;
+      n.vx*=DAMP; n.vy*=DAMP;
+      n.x+=n.vx;  n.y+=n.vy;
+    }
+
+    const c=this.nodes.find(n=>n.id==='rayane');
+    if (c) { c.x=0; c.y=0; c.vx=0; c.vy=0; }
+  }
+
+  _draw() {
+    const ctx=this.ctx, w=this.canvas.width, h=this.canvas.height;
+    ctx.clearRect(0,0,w,h);
+    ctx.save();
+    ctx.translate(this.ox, this.oy);
+    ctx.scale(this.scale, this.scale);
+
+    // Edges
+    for (const e of this.edges) {
+      const s=this.nodes.find(n=>n.id===e.s), t=this.nodes.find(n=>n.id===e.t);
+      if (!s||!t) continue;
+      const hl = this.hovered && (s.id===this.hovered.id || t.id===this.hovered.id);
+      ctx.beginPath();
+      ctx.moveTo(s.x,s.y); ctx.lineTo(t.x,t.y);
+      ctx.strokeStyle = hl ? 'rgba(0,212,255,0.5)' : 'rgba(26,45,74,0.75)';
+      ctx.lineWidth   = (hl ? 1.5 : 0.8) / this.scale;
+      ctx.stroke();
+    }
+
+    // Nodes
+    for (const n of this.nodes) {
+      const isH      = n===this.hovered;
+      const isCenter  = n.id==='rayane';
+      const isConn    = this.hovered && this.edges.some(e =>
+        (e.s===this.hovered.id && e.t===n.id)||(e.t===this.hovered.id && e.s===n.id)
+      );
+      const dimmed    = this.hovered && !isH && !isConn && !isCenter;
+
+      // Pulse ring for center node
+      if (isCenter) {
+        const r = n.size + 7 + Math.sin(this.tick*0.05)*3;
+        ctx.beginPath();
+        ctx.arc(n.x,n.y,r,0,Math.PI*2);
+        ctx.strokeStyle = n.color+'30';
+        ctx.lineWidth   = 2/this.scale;
+        ctx.stroke();
+      }
+
+      // Glow halo
+      if (isH || isCenter) {
+        const grd = ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,n.size*4);
+        grd.addColorStop(0, n.color+'40');
+        grd.addColorStop(1, n.color+'00');
+        ctx.beginPath();
+        ctx.arc(n.x,n.y,n.size*4,0,Math.PI*2);
+        ctx.fillStyle = grd;
+        ctx.fill();
+      }
+
+      // Circle
+      ctx.beginPath();
+      ctx.arc(n.x,n.y,n.size,0,Math.PI*2);
+      ctx.fillStyle   = n.color + (isH||isCenter ? 'ff' : isConn ? 'cc' : dimmed ? '33' : '99');
+      ctx.fill();
+      ctx.strokeStyle = n.color + (dimmed ? '33' : isH ? 'ff' : '99');
+      ctx.lineWidth   = (isH ? 2 : 1) / this.scale;
+      ctx.stroke();
+
+      // Label
+      const fs = Math.max(9, n.size*0.85) / this.scale;
+      ctx.font       = `${fs}px 'SF Mono',monospace`;
+      ctx.fillStyle  = dimmed ? 'rgba(200,216,240,0.2)' : isH ? '#ffffff' : isConn ? 'rgba(200,216,240,0.9)' : 'rgba(200,216,240,0.7)';
+      ctx.textAlign  = 'center';
+      ctx.fillText(n.label, n.x, n.y + n.size/this.scale + fs + 2);
+    }
+
+    ctx.restore();
+    this.tick++;
+  }
+
+  _loop() { this._simulate(); this._draw(); this.raf=requestAnimationFrame(()=>this._loop()); }
+
+  _bind() {
+    const c=this.canvas;
+
+    c.addEventListener('mousemove', e => {
+      const r=c.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+      if (this.drag) {
+        const {x:wx,y:wy}=this._world(x,y);
+        this.drag.x=wx; this.drag.y=wy; this.drag.vx=0; this.drag.vy=0;
+      } else if (this.pan) {
+        this.ox+=x-this.lm.x; this.oy+=y-this.lm.y;
+      }
+      this.lm={x,y};
+      this.hovered=this.drag||this._nodeAt(x,y);
+      c.style.cursor=this.hovered?'pointer':(this.pan?'grabbing':'grab');
+    });
+
+    c.addEventListener('mousedown', e => {
+      const r=c.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+      const node=this._nodeAt(x,y);
+      this.lm={x,y}; this.dragStart={x,y};
+      if (node) this.drag=node; else this.pan=true;
+      c.style.cursor='grabbing';
+    });
+
+    c.addEventListener('mouseup', e => {
+      if (this.drag&&this.dragStart) {
+        const r=c.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+        if (Math.hypot(x-this.dragStart.x, y-this.dragStart.y)<5) {
+          const proj=PROJECTS.find(p=>p.id===this.drag.id);
+          if (proj) openModal(proj.id);
+        }
+      }
+      this.drag=null; this.pan=false;
+      c.style.cursor='grab';
+    });
+
+    c.addEventListener('wheel', e => {
+      e.preventDefault();
+      const r=c.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+      const f=e.deltaY>0?0.88:1.14;
+      const ns=Math.max(0.2,Math.min(4,this.scale*f));
+      this.ox=x+(this.ox-x)*(ns/this.scale);
+      this.oy=y+(this.oy-y)*(ns/this.scale);
+      this.scale=ns;
+    },{passive:false});
+
+    c.addEventListener('mouseleave',()=>{ if(!this.drag) this.hovered=null; });
   }
 }
 
