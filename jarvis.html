@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS — Rayane</title>
+<style>
+  :root {
+    --bg: #080c14;
+    --bg2: #0d1424;
+    --bg3: #111c2e;
+    --panel: #0f1a2e;
+    --border: #1a2d4a;
+    --accent: #00d4ff;
+    --accent2: #0088cc;
+    --accent3: #00ff88;
+    --accent4: #ff6b35;
+    --accent5: #a855f7;
+    --text: #c8d8f0;
+    --text2: #6a8ab0;
+    --text3: #3a5a80;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --success: #10b981;
+    --glow: 0 0 20px rgba(0,212,255,0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,212,255,0.012) 2px, rgba(0,212,255,0.012) 4px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(8,12,20,0.97);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex; align-items: center; gap: 20px;
+    height: 56px;
+  }
+
+  .logo { font-size: 18px; font-weight: 700; letter-spacing: 4px; color: var(--accent); text-shadow: 0 0 20px rgba(0,212,255,0.6); flex-shrink: 0; }
+  .logo span { color: var(--text2); font-size: 10px; letter-spacing: 2px; display: block; font-weight: 400; }
+
+  .nav { display: flex; gap: 4px; }
+  .nav-btn {
+    padding: 6px 14px; border: 1px solid transparent; background: none;
+    color: var(--text2); font-family: inherit; font-size: 11px; letter-spacing: 1px;
+    cursor: pointer; border-radius: 4px; transition: all 0.2s;
+  }
+  .nav-btn:hover, .nav-btn.active { color: var(--accent); border-color: var(--border); background: var(--bg3); }
+  .nav-btn.active { border-color: var(--accent); text-shadow: 0 0 10px var(--accent); }
+
+  .status-bar { display: flex; align-items: center; gap: 16px; margin-left: auto; font-size: 11px; color: var(--text2); }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent3); box-shadow: 0 0 8px var(--accent3); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.4} }
+
+  .container { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 24px; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 20px; position: relative; overflow: hidden;
+  }
+  .panel::before {
+    content: ''; position: absolute; top:0;left:0;right:0; height:1px;
+    background: linear-gradient(90deg,transparent,var(--accent),transparent); opacity:0.4;
+  }
+  .panel-title {
+    font-size: 10px; letter-spacing: 3px; color: var(--text2); text-transform: uppercase;
+    margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .panel-title::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; }
+  .grid-auto { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px,1fr)); gap: 16px; }
+
+  .stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; padding: 16px; }
+  .stat-label { font-size: 9px; letter-spacing: 2px; color: var(--text3); text-transform: uppercase; margin-bottom: 8px; }
+  .stat-value { font-size: 28px; font-weight: 700; color: var(--accent); text-shadow: 0 0 20px rgba(0,212,255,0.4); line-height:1; margin-bottom:4px; }
+  .stat-sub { font-size: 11px; color: var(--text2); }
+  .stat-bar { margin-top:10px; height:2px; background:var(--border); border-radius:2px; overflow:hidden; }
+  .stat-bar-fill { height:100%; border-radius:2px; background:linear-gradient(90deg,var(--accent2),var(--accent)); transition:width 1.2s ease; }
+
+  .project-card {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 20px; position: relative; transition: all 0.25s; cursor: pointer;
+  }
+  .project-card:hover { border-color: var(--accent2); transform: translateY(-2px); box-shadow: var(--glow); }
+  .project-card.priority-1 { border-left: 3px solid var(--danger); }
+  .project-card.priority-2 { border-left: 3px solid var(--warn); }
+  .project-card.priority-3 { border-left: 3px solid var(--accent); }
+  .project-card.priority-4 { border-left: 3px solid var(--accent3); }
+
+  .project-header { display:flex; align-items:flex-start; gap:12px; margin-bottom:12px; }
+  .project-icon { font-size:24px; flex-shrink:0; line-height:1; }
+  .project-name { font-size:14px; font-weight:700; color:var(--text); letter-spacing:0.5px; margin-bottom:3px; }
+  .project-type { font-size:9px; letter-spacing:2px; color:var(--text3); text-transform:uppercase; }
+  .project-desc { font-size:12px; color:var(--text2); line-height:1.6; margin-bottom:14px; }
+  .project-stack { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+
+  .tag { font-size:9px; padding:3px 8px; border-radius:3px; border:1px solid var(--border); color:var(--text2); letter-spacing:0.5px; background:var(--bg3); }
+  .tag.accent { border-color:var(--accent2); color:var(--accent); }
+  .tag.green { border-color:#1a4a3a; color:var(--accent3); }
+  .tag.purple { border-color:#3a1a5a; color:var(--accent5); }
+  .tag.orange { border-color:#4a2a1a; color:var(--accent4); }
+
+  .project-footer { display:flex; align-items:center; justify-content:space-between; }
+
+  .status-badge { font-size:9px; padding:3px 10px; border-radius:20px; letter-spacing:1px; text-transform:uppercase; font-weight:600; }
+  .status-badge.mvp { background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.4); color:#ef4444; }
+  .status-badge.progress { background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.4); color:#f59e0b; }
+  .status-badge.planning { background:rgba(0,212,255,0.1); border:1px solid rgba(0,212,255,0.3); color:var(--accent); }
+  .status-badge.veille { background:rgba(168,85,247,0.1); border:1px solid rgba(168,85,247,0.3); color:var(--accent5); }
+
+  .prog-bar { height:4px; background:var(--border); border-radius:4px; overflow:hidden; margin-top:12px; }
+  .prog-bar-fill { height:100%; border-radius:4px; transition:width 1.2s ease; }
+  .prog-bar-fill.red { background:linear-gradient(90deg,#7f1d1d,#ef4444); }
+  .prog-bar-fill.yellow { background:linear-gradient(90deg,#78350f,#f59e0b); }
+  .prog-bar-fill.blue { background:linear-gradient(90deg,#1e3a5f,#00d4ff); }
+  .prog-bar-fill.green { background:linear-gradient(90deg,#064e3b,#10b981); }
+  .prog-bar-fill.purple { background:linear-gradient(90deg,#4c1d95,#a855f7); }
+
+  .roadmap-phase { display:flex; gap:20px; margin-bottom:24px; position:relative; }
+  .roadmap-phase::after { content:''; position:absolute; left:19px; top:40px; bottom:-24px; width:2px; background:var(--border); }
+  .roadmap-phase:last-child::after { display:none; }
+  .phase-dot { width:40px; height:40px; border-radius:50%; border:2px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0; position:relative; z-index:1; background:var(--bg); }
+  .phase-dot.current { border-color:var(--accent); box-shadow:0 0 20px rgba(0,212,255,0.3); background:rgba(0,212,255,0.05); }
+  .phase-content { flex:1; }
+  .phase-period { font-size:9px; letter-spacing:2px; color:var(--text3); text-transform:uppercase; margin-bottom:4px; }
+  .phase-name { font-size:14px; font-weight:700; color:var(--text); margin-bottom:10px; }
+  .phase-item { font-size:12px; color:var(--text2); display:flex; align-items:center; gap:8px; margin-bottom:5px; }
+  .phase-item::before { content:'›'; color:var(--accent2); flex-shrink:0; }
+
+  .action-item { display:flex; align-items:flex-start; gap:14px; padding:14px; background:var(--bg2); border:1px solid var(--border); border-radius:6px; margin-bottom:8px; transition:all 0.2s; cursor:pointer; }
+  .action-item:hover { border-color:var(--accent2); }
+  .action-item.done { opacity:0.4; }
+  .action-item.done .action-title { text-decoration:line-through; }
+  .action-checkbox { width:18px; height:18px; border:1px solid var(--border); border-radius:3px; flex-shrink:0; margin-top:1px; display:flex; align-items:center; justify-content:center; font-size:10px; color:var(--accent3); transition:all 0.2s; }
+  .action-item:hover .action-checkbox { border-color:var(--accent); }
+  .action-item.done .action-checkbox { background:rgba(16,185,129,0.1); border-color:var(--accent3); }
+  .action-body { flex:1; }
+  .action-title { font-size:13px; color:var(--text); margin-bottom:4px; font-weight:600; }
+  .action-meta { font-size:10px; color:var(--text3); letter-spacing:1px; }
+  .action-badges { display:flex; gap:6px; margin-top:6px; }
+  .urgency-badge { font-size:8px; padding:2px 7px; border-radius:3px; letter-spacing:1px; text-transform:uppercase; font-weight:700; }
+  .urgency-badge.urgent { background:rgba(239,68,68,0.15); color:#ef4444; border:1px solid rgba(239,68,68,0.3); }
+  .urgency-badge.semaine { background:rgba(245,158,11,0.15); color:#f59e0b; border:1px solid rgba(245,158,11,0.3); }
+  .urgency-badge.mois { background:rgba(0,212,255,0.1); color:var(--accent); border:1px solid rgba(0,212,255,0.25); }
+
+  /* CHAT */
+  #chat-page { height: calc(100vh - 56px); flex-direction: column; }
+  #chat-page.active { display: flex !important; }
+  .chat-container { flex:1; display:flex; flex-direction:column; max-width:900px; margin:0 auto; width:100%; padding:24px 24px 0; overflow:hidden; }
+  .chat-header-panel { padding:16px 20px; background:var(--panel); border:1px solid var(--border); border-radius:8px; margin-bottom:16px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  .chat-ai-avatar { width:40px; height:40px; border-radius:50%; border:2px solid var(--accent); display:flex; align-items:center; justify-content:center; font-size:18px; box-shadow:0 0 16px rgba(0,212,255,0.3); flex-shrink:0; }
+  .chat-ai-name { font-size:14px; font-weight:700; color:var(--text); }
+  .chat-ai-sub { font-size:10px; color:var(--text2); letter-spacing:1px; margin-top:2px; }
+  .api-key-setup { display:flex; align-items:center; gap:10px; flex:1; min-width:260px; }
+  .api-key-input { flex:1; background:var(--bg2); border:1px solid var(--border); border-radius:6px; padding:8px 12px; color:var(--text); font-family:inherit; font-size:12px; outline:none; transition:border-color 0.2s; min-width:0; }
+  .api-key-input:focus { border-color:var(--accent); }
+  .btn { padding:8px 16px; border-radius:6px; border:1px solid var(--accent2); background:rgba(0,212,255,0.08); color:var(--accent); font-family:inherit; font-size:11px; letter-spacing:1px; cursor:pointer; transition:all 0.2s; white-space:nowrap; }
+  .btn:hover { background:rgba(0,212,255,0.15); }
+  .btn.danger { border-color:var(--danger); color:var(--danger); background:rgba(239,68,68,0.08); }
+  .btn.danger:hover { background:rgba(239,68,68,0.15); }
+
+  .chat-messages { flex:1; overflow-y:auto; padding-right:4px; display:flex; flex-direction:column; gap:16px; margin-bottom:16px; }
+  .chat-messages::-webkit-scrollbar { width:4px; }
+  .chat-messages::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+  .message { display:flex; gap:12px; animation:fadeIn 0.3s ease; }
+  .message.user { flex-direction:row-reverse; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  .msg-avatar { width:32px; height:32px; border-radius:50%; border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0; }
+  .msg-avatar.ai { border-color:var(--accent); background:rgba(0,212,255,0.05); }
+  .msg-avatar.user { border-color:var(--accent3); background:rgba(16,185,129,0.05); }
+
+  .msg-bubble { max-width:75%; padding:12px 16px; border-radius:8px; font-size:13px; line-height:1.7; border:1px solid var(--border); background:var(--bg2); }
+  .message.user .msg-bubble { background:rgba(0,136,204,0.08); border-color:rgba(0,136,204,0.3); text-align:right; }
+  .msg-bubble code { font-family:inherit; background:var(--bg3); border:1px solid var(--border); padding:1px 5px; border-radius:3px; font-size:12px; color:var(--accent); }
+  .msg-bubble pre { background:var(--bg3); border:1px solid var(--border); border-radius:6px; padding:12px; margin:8px 0; overflow-x:auto; font-size:12px; color:var(--accent3); }
+
+  .typing-indicator { display:flex; gap:4px; padding:12px 16px; background:var(--bg2); border:1px solid var(--border); border-radius:8px; width:fit-content; }
+  .typing-dot { width:6px; height:6px; border-radius:50%; background:var(--accent); animation:typing 1.2s infinite; }
+  .typing-dot:nth-child(2) { animation-delay:0.2s; }
+  .typing-dot:nth-child(3) { animation-delay:0.4s; }
+  @keyframes typing { 0%,80%,100%{transform:scale(1);opacity:0.4} 40%{transform:scale(1.2);opacity:1} }
+
+  .chat-input-area { padding:0 24px 24px; max-width:900px; margin:0 auto; width:100%; }
+  .chat-input-wrapper { display:flex; gap:10px; background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:10px; transition:border-color 0.2s; }
+  .chat-input-wrapper:focus-within { border-color:var(--accent); box-shadow:var(--glow); }
+  .chat-input { flex:1; background:none; border:none; color:var(--text); font-family:inherit; font-size:13px; outline:none; resize:none; min-height:40px; max-height:160px; line-height:1.6; }
+  .chat-input::placeholder { color:var(--text3); }
+  .send-btn { align-self:flex-end; width:36px; height:36px; border-radius:6px; border:1px solid var(--accent2); background:rgba(0,212,255,0.1); color:var(--accent); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:14px; transition:all 0.2s; flex-shrink:0; }
+  .send-btn:hover { background:rgba(0,212,255,0.2); box-shadow:0 0 12px rgba(0,212,255,0.3); }
+  .send-btn:disabled { opacity:0.3; cursor:not-allowed; }
+
+  /* PROFILE */
+  .profile-hero { background:linear-gradient(135deg,var(--bg2),var(--bg3)); border:1px solid var(--border); border-radius:12px; padding:32px; margin-bottom:20px; position:relative; overflow:hidden; }
+  .profile-hero::after { content:'JARVIS'; position:absolute; right:-20px; top:50%; transform:translateY(-50%); font-size:120px; font-weight:900; letter-spacing:10px; color:rgba(0,212,255,0.03); pointer-events:none; }
+  .profile-name { font-size:32px; font-weight:800; color:var(--text); letter-spacing:2px; margin-bottom:6px; }
+  .profile-title { font-size:13px; color:var(--accent); letter-spacing:3px; margin-bottom:16px; text-transform:uppercase; }
+  .profile-tags { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+  .profile-tag { font-size:11px; padding:5px 12px; border-radius:20px; border:1px solid var(--border); color:var(--text2); background:var(--bg); }
+  .profile-objective { font-size:12px; color:var(--text2); line-height:1.7; max-width:640px; padding:14px; background:rgba(0,212,255,0.04); border-left:2px solid var(--accent); border-radius:0 6px 6px 0; }
+
+  .skills-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .skill-row { display:flex; flex-direction:column; gap:4px; }
+  .skill-header { display:flex; justify-content:space-between; font-size:11px; color:var(--text2); }
+  .skill-pct { color:var(--accent); font-weight:700; }
+  .skill-bar { height:3px; background:var(--border); border-radius:3px; overflow:hidden; }
+  .skill-bar-fill { height:100%; border-radius:3px; background:linear-gradient(90deg,var(--accent2),var(--accent)); transition:width 1.2s ease; }
+
+  .alert-box { padding:12px 16px; border-radius:6px; font-size:12px; border:1px solid; margin-bottom:12px; display:flex; align-items:flex-start; gap:10px; line-height:1.5; }
+  .alert-box.info { background:rgba(0,212,255,0.05); border-color:rgba(0,212,255,0.2); color:var(--accent); }
+  .alert-box.warn { background:rgba(245,158,11,0.05); border-color:rgba(245,158,11,0.2); color:var(--warn); }
+
+  .section-gap { margin-bottom: 20px; }
+  .flex-between { display:flex; align-items:center; justify-content:space-between; }
+  .mb-16 { margin-bottom:16px; }
+  .text-accent { color:var(--accent); }
+  .text-green { color:var(--accent3); }
+  .text-warn { color:var(--warn); }
+  .text-danger { color:var(--danger); }
+  .text-xs { font-size:10px; letter-spacing:1px; }
+
+  /* MODAL */
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); backdrop-filter:blur(4px); z-index:200; align-items:center; justify-content:center; }
+  .modal-overlay.open { display:flex; }
+  .modal { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:28px; max-width:560px; width:90%; position:relative; max-height:80vh; overflow-y:auto; }
+  .modal-close { position:absolute; top:16px; right:16px; background:none; border:none; color:var(--text2); font-size:18px; cursor:pointer; }
+  .modal-title { font-size:16px; font-weight:700; color:var(--text); margin-bottom:16px; display:flex; gap:10px; align-items:center; }
+  .modal-section { margin-bottom:14px; }
+  .modal-label { font-size:9px; letter-spacing:2px; color:var(--text3); text-transform:uppercase; margin-bottom:6px; }
+  .modal-content { font-size:12px; color:var(--text2); line-height:1.7; }
+
+  ::-webkit-scrollbar { width:6px; height:6px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+
+  @media (max-width:900px) {
+    .grid-4 { grid-template-columns:1fr 1fr; }
+    .grid-3 { grid-template-columns:1fr 1fr; }
+    .grid-2 { grid-template-columns:1fr; }
+    .skills-grid { grid-template-columns:1fr; }
+    .profile-hero::after { display:none; }
+  }
+  @media (max-width:600px) {
+    .grid-4,.grid-3,.grid-2 { grid-template-columns:1fr; }
+    .nav-btn { padding:5px 10px; font-size:10px; }
+    .logo span { display:none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">JARVIS<span>Assistant IA · Rayane</span></div>
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showPage('dashboard')">SITUATION</button>
+    <button class="nav-btn" onclick="showPage('projects')">PROJETS</button>
+    <button class="nav-btn" onclick="showPage('roadmap')">ROADMAP</button>
+    <button class="nav-btn" onclick="showPage('actions')">ACTIONS</button>
+    <button class="nav-btn" onclick="showPage('chat')">CHAT IA</button>
+  </nav>
+  <div class="status-bar">
+    <div class="status-dot"></div>
+    <span id="clock">--:--:--</span>
+    <span id="date-display"></span>
+  </div>
+</header>
+
+<!-- DASHBOARD -->
+<div class="container page active" id="dashboard-page">
+  <div class="profile-hero section-gap">
+    <div class="profile-name">Rayane Belbagra</div>
+    <div class="profile-title">M1 Analyse & Politique Économique · Data · Finance · IA</div>
+    <div class="profile-tags">
+      <span class="profile-tag">📍 Université Lyon 2</span>
+      <span class="profile-tag">📊 Économétrie appliquée</span>
+      <span class="profile-tag">🤖 Automatisation IA</span>
+      <span class="profile-tag">⚖️ LegalTech</span>
+      <span class="profile-tag">💹 Finance quantitative</span>
+      <span class="profile-tag">🏢 Cabinet de conseil IA</span>
+    </div>
+    <div class="profile-objective">
+      Étudiant en master avancé, je construis un écosystème de projets IA autour de la LegalTech, de la data finance et de l'automatisation. Objectif : stage puis poste en banque / finance / data, et structuration d'un cabinet de conseil en outils IA pour professions libérales.
+    </div>
+  </div>
+
+  <div class="grid-4 section-gap">
+    <div class="stat-card">
+      <div class="stat-label">Projets actifs</div>
+      <div class="stat-value">6</div>
+      <div class="stat-sub">dont 1 MVP urgent</div>
+      <div class="stat-bar"><div class="stat-bar-fill" style="width:75%"></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Phase roadmap</div>
+      <div class="stat-value" style="color:var(--warn)">1/4</div>
+      <div class="stat-sub">Fondations · En cours</div>
+      <div class="stat-bar"><div class="stat-bar-fill" style="width:25%;background:linear-gradient(90deg,#78350f,#f59e0b)"></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Actions restantes</div>
+      <div class="stat-value text-danger" id="urgent-count">5</div>
+      <div class="stat-sub" id="urgent-done-sub">0 complétées</div>
+      <div class="stat-bar"><div class="stat-bar-fill" id="urgent-bar" style="width:0%;background:linear-gradient(90deg,#7f1d1d,#ef4444)"></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Horizon cible</div>
+      <div class="stat-value text-green">M12</div>
+      <div class="stat-sub">Stage · Jarvis v3</div>
+      <div class="stat-bar"><div class="stat-bar-fill" style="width:8%;background:linear-gradient(90deg,#064e3b,#10b981)"></div></div>
+    </div>
+  </div>
+
+  <div class="grid-2 section-gap">
+    <div class="panel">
+      <div class="panel-title">Compétences clés</div>
+      <div class="skills-grid">
+        <div class="skill-row"><div class="skill-header"><span>Python / Data</span><span class="skill-pct">82%</span></div><div class="skill-bar"><div class="skill-bar-fill" style="width:82%"></div></div></div>
+        <div class="skill-row"><div class="skill-header"><span>Économétrie</span><span class="skill-pct">78%</span></div><div class="skill-bar"><div class="skill-bar-fill" style="width:78%"></div></div></div>
+        <div class="skill-row"><div class="skill-header"><span>SQL / BigQuery</span><span class="skill-pct">70%</span></div><div class="skill-bar"><div class="skill-bar-fill" style="width:70%"></div></div></div>
+        <div class="skill-row"><div class="skill-header"><span>n8n Automation</span><span class="skill-pct">65%</span></div><div class="skill-bar"><div class="skill-bar-fill" style="width:65%"></div></div></div>
+        <div class="skill-row"><div class="skill-header"><span>LLM / Prompting</span><span class="skill-pct">75%</span></div><div class="skill-bar"><div class="skill-bar-fill" style="width:75%"></div></div></div>
+        <div class="skill-row"><div class="skill-header"><span>RAG / LlamaIndex</span><span class="skill-pct">30%</span></div><div class="skill-bar"><div class="skill-bar-fill" style="width:30%"></div></div></div>
+        <div class="skill-row"><div class="skill-header"><span>Finance quant.</span><span class="skill-pct">60%</span></div><div class="skill-bar"><div class="skill-bar-fill" style="width:60%"></div></div></div>
+        <div class="skill-row"><div class="skill-header"><span>HTML / JS / API</span><span class="skill-pct">55%</span></div><div class="skill-bar"><div class="skill-bar-fill" style="width:55%"></div></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Vue projets</div>
+      <div id="projects-snapshot"></div>
+    </div>
+  </div>
+
+  <div class="panel section-gap">
+    <div class="panel-title">Actions prioritaires immédiates</div>
+    <div id="dashboard-actions"></div>
+  </div>
+</div>
+
+<!-- PROJECTS -->
+<div class="container page" id="projects-page">
+  <div style="font-size:10px;letter-spacing:3px;color:var(--text2);margin-bottom:20px">
+    ÉCOSYSTÈME DE PROJETS — <span class="text-accent">6 projets actifs</span> · Cliquer sur un projet pour les détails
+  </div>
+  <div class="grid-auto" id="projects-grid"></div>
+</div>
+
+<!-- ROADMAP -->
+<div class="container page" id="roadmap-page">
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-title">Roadmap globale</div>
+      <div id="roadmap-content"></div>
+    </div>
+    <div>
+      <div class="panel section-gap">
+        <div class="panel-title">Contraintes</div>
+        <div class="alert-box warn">⏱️ <div><strong>Temps limité</strong> — Master à plein temps. Disponibilité réduite en semaine.</div></div>
+        <div class="alert-box warn">💰 <div><strong>Budget serré</strong> — Privilégier solutions open-source et low-cost.</div></div>
+        <div class="alert-box info">🎯 <div><strong>MVP d'abord</strong> — Version minimale fonctionnelle avant version idéale.</div></div>
+        <div class="alert-box info">🔗 <div><strong>Synergies</strong> — Études → Second cerveau → Projets → Cabinet.</div></div>
+        <div class="alert-box info">📋 <div><strong>Vitrine compétences</strong> — Chaque projet = démo pour les recruteurs.</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Jarvis — Phases de dev</div>
+        <div class="roadmap-phase">
+          <div class="phase-dot current">⚡</div>
+          <div class="phase-content">
+            <div class="phase-period">Maintenant</div>
+            <div class="phase-name" style="font-size:13px">Phase 1 — Chat + Dashboard <span style="color:var(--accent);font-size:10px">← EN COURS</span></div>
+            <div class="phase-item">Claude via API, contexte complet Rayane</div>
+          </div>
+        </div>
+        <div class="roadmap-phase">
+          <div class="phase-dot">🧠</div>
+          <div class="phase-content">
+            <div class="phase-period">M3 — M6</div>
+            <div class="phase-name" style="font-size:13px">Phase 2 — RAG Obsidian local</div>
+            <div class="phase-item">Ollama + LlamaIndex sur vault Obsidian</div>
+          </div>
+        </div>
+        <div class="roadmap-phase">
+          <div class="phase-dot">🤖</div>
+          <div class="phase-content">
+            <div class="phase-period">M6 — M12</div>
+            <div class="phase-name" style="font-size:13px">Phase 3 — Agent + mémoire</div>
+            <div class="phase-item">Mémoire persistante, actions automatisées, multi-projets</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ACTIONS -->
+<div class="container page" id="actions-page">
+  <div class="flex-between mb-16">
+    <div style="font-size:10px;letter-spacing:3px;color:var(--text2)">ACTIONS PRIORITAIRES</div>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <span class="text-xs text-accent" id="actions-label">0 / 5 complétées</span>
+      <button class="btn" onclick="resetActions()">Réinitialiser</button>
+    </div>
+  </div>
+  <div id="actions-list"></div>
+</div>
+
+<!-- CHAT -->
+<div class="page" id="chat-page">
+  <div class="chat-container">
+    <div class="chat-header-panel">
+      <div class="chat-ai-avatar">🤖</div>
+      <div style="flex:1">
+        <div class="chat-ai-name">JARVIS · Claude Sonnet</div>
+        <div class="chat-ai-sub">Contexte complet Rayane · API Anthropic</div>
+      </div>
+      <div class="api-key-setup">
+        <input type="password" class="api-key-input" id="api-key-input" placeholder="sk-ant-api03-... (clé Anthropic)" />
+        <button class="btn" onclick="saveApiKey()">Enregistrer</button>
+        <button class="btn danger" onclick="clearApiKey()">✕</button>
+      </div>
+    </div>
+    <div class="chat-messages" id="chat-messages">
+      <div class="message">
+        <div class="msg-avatar ai">🤖</div>
+        <div class="msg-bubble">
+          Bonjour Rayane. Je suis <strong>JARVIS</strong>, ton assistant IA personnel avec accès à ton contexte complet : projets, roadmap, compétences, contraintes et objectifs.<br><br>
+          Pour activer le chat, entre ta clé API Anthropic (<code>sk-ant-api03-...</code>) dans le champ ci-dessus. Elle est stockée uniquement dans ton navigateur en local.<br><br>
+          <strong>Ce que je peux faire :</strong><br>
+          · Répondre sur n'importe quel projet avec le contexte exact<br>
+          · T'aider à coder, architecturer, rédiger<br>
+          · Prioriser, planifier, débloquer<br>
+          · Expliquer des concepts data / finance / tech
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="chat-input-area">
+    <div class="chat-input-wrapper">
+      <textarea class="chat-input" id="chat-input" placeholder="Pose une question à JARVIS... (Entrée = envoyer · Maj+Entrée = nouvelle ligne)" rows="1"></textarea>
+      <button class="send-btn" id="send-btn" onclick="sendMessage()">➤</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="project-modal" onclick="closeModalOverlay(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+// =============================================
+// DATA
+// =============================================
+
+const PROJECTS = [
+  {
+    id:'cabinet', icon:'🏢', name:'Cabinet de Conseil IA', type:'Entrepreneurial · Transversal',
+    priority:2, status:'planning', statusLabel:'Structuration', progress:10, colorClass:'blue',
+    desc:'Cabinet spécialisé dans le déploiement d\'outils IA pour professions libérales et PME. Audit workflows, intégration automatisations, formation.',
+    stack:['Business','Positionnement','POC','Offre phare : coffre-fort IA'],
+    stackClasses:['accent','','','green'],
+    details:{
+      objectif:'Créer un cabinet de conseil spécialisé dans le déploiement d\'outils IA pour professions libérales et PME.',
+      offre:'Audit workflows · Intégration automatisations IA · Formation outils (n8n, RAG, LLM)',
+      cibles:'Cabinets d\'avocats · Experts-comptables · Consultants indépendants',
+      produit:'Coffre-fort IA juridique (RAG souverain + automation) — offre phare',
+      statut:'Structuration en cours — positionnement à définir, premier POC à préparer'
+    }
+  },
+  {
+    id:'coffre', icon:'⚖️', name:'Coffre-fort IA Juridique', type:'LegalTech · Infrastructure',
+    priority:2, status:'planning', statusLabel:'MVP à définir', progress:8, colorClass:'yellow',
+    desc:'Stockage local/souverain + RAG privé pour avocats. RGPD, secret professionnel, zéro données externalisées.',
+    stack:['Python','LlamaIndex','Ollama','FastAPI','NAS/VPS souverain'],
+    stackClasses:['accent','green','green','accent',''],
+    details:{
+      objectif:'Solution de stockage local/souverain + RAG privé pour avocats.',
+      fonctionnalites:[
+        'Stockage souverain (NAS ou serveur français) des dossiers, contrats, mails',
+        'Couche RAG privée : interroger les documents, générer résumés, checklists',
+        'Conformité RGPD · Secret professionnel · Recommandations CNIL',
+        'Aucune donnée envoyée vers des services externes non maîtrisés'
+      ],
+      stack:'Python · LlamaIndex · Ollama · FastAPI · NAS ou VPS souverain',
+      statut:'MVP à définir — architecture en cours'
+    }
+  },
+  {
+    id:'intake', icon:'🤖', name:'Agent Automation Juridique', type:'Workflow · n8n · ⚡ PRIORITÉ 1',
+    priority:1, status:'mvp', statusLabel:'⚡ MVP URGENT', progress:15, colorClass:'red',
+    desc:'Workflow n8n pour secrétariat juridique automatisé : intake client, génération docs, suivi échéances, résumé IA dossier.',
+    stack:['n8n','Tally.so','Notion','Google Drive','OpenRouter'],
+    stackClasses:['orange','','accent','','green'],
+    details:{
+      objectif:'Workflow n8n complet pour secrétariat juridique automatisé.',
+      modules:[
+        'Intake client via formulaire (Tally) → création fiche + dossier auto (Notion + Drive)',
+        'Génération de documents types via templates + LLM',
+        'Suivi des échéances, rappels, notifications automatiques',
+        'Extraction infos clés depuis documents (OCR + NLP)',
+        'Résumé IA du dossier + checklist pièces à fournir'
+      ],
+      mvp:'Tally → n8n → Notion + Drive + email confirmation + résumé IA',
+      statut:'Formulaire intake à construire — workflow de base à implémenter'
+    }
+  },
+  {
+    id:'obsidian', icon:'🧠', name:'Second Cerveau Obsidian', type:'Knowledge Management · PRIORITÉ 2',
+    priority:2, status:'planning', statusLabel:'À créer', progress:5, colorClass:'purple',
+    desc:'Vault structuré pour toutes les connaissances : économie, finance, tech, projets. Base future pour RAG local (Ollama).',
+    stack:['Obsidian','Templater','Dataview','Tasks','Ollama (futur)'],
+    stackClasses:['purple','','','','green'],
+    details:{
+      objectif:'Vault structuré pour toutes les connaissances en économie, finance, tech et projets.',
+      architecture:[
+        '000 - HOME (dashboard + MOC global)',
+        '100 - ACADÉMIQUE (Macro, Micro, Économétrie, Finance, Éco publique, Articles)',
+        '200 - TECH & DEV (Architecture, Code, Outils, Apprentissages)',
+        '300 - JURIDIQUE (Workflows, Prompts, RGPD, Recherche legaltech)',
+        '400 - FINANCE & INVESTISSEMENT (Marchés, Analyses, Trading IA)',
+        '900 - TEMPLATES · _Inbox (capture brute)'
+      ],
+      futur:'Base de connaissance pour RAG local (Ollama + LlamaIndex)',
+      statut:'Architecture définie — vault à créer et peupler'
+    }
+  },
+  {
+    id:'interfaces', icon:'💻', name:'Interfaces & Applications IA', type:'Frontend · Produits',
+    priority:3, status:'progress', statusLabel:'En cours', progress:30, colorClass:'blue',
+    desc:'Interfaces pour les produits IA : portail client juridique, dashboard cabinet, chat IA interne, Jarvis personnel (v1 ✓).',
+    stack:['HTML/CSS/JS','FastAPI','OpenRouter','SQLite'],
+    stackClasses:['accent','accent','green',''],
+    details:{
+      livrables:[
+        'Portail client cabinet d\'avocats (formulaire intake + suivi dossier)',
+        'Dashboard interne cabinet (vue dossiers, tâches, échéances)',
+        'Chat IA interne branché sur le coffre-fort',
+        'Interface Jarvis (dashboard personnel — v1 réalisée ✓)'
+      ],
+      stack:'HTML/CSS/JS · FastAPI · frameworks légers · OpenRouter',
+      statut:'Jarvis v1 réalisé — reste portail client et dashboard cabinet'
+    }
+  },
+  {
+    id:'trading', icon:'📈', name:'AI Broker & Trading IA', type:'Finance · Veille uniquement',
+    priority:4, status:'veille', statusLabel:'Veille · Sandbox', progress:5, colorClass:'green',
+    desc:'Backend multi-agents pour analyse financière automatisée. Phase sandbox uniquement — aucun argent réel avant garde-fous validés.',
+    stack:['Python','OpenRouter','Dash','IBKR','Docker'],
+    stackClasses:['accent','green','','',''],
+    details:{
+      objectif:'Backend multi-agents pour analyse et décision financière automatisée.',
+      architecture:[
+        'Agents IA : analyse fondamentale, technique, macro (via OpenRouter)',
+        'Dashboard temps réel : décisions, positions, performances',
+        'Intégration broker API (Interactive Brokers IBKR)',
+        'Backend Python · Docker · monitoring'
+      ],
+      important:'⚠️ Phase sandbox et backtest uniquement. Aucun argent réel sans garde-fous validés.',
+      statut:'Architecture sur papier — veille technologique active'
+    }
+  }
+];
+
+const ACTIONS = [
+  { id:'a1', title:'Définir les 7 champs du formulaire intake client', detail:'Créer sur Tally.so', urgency:'urgent', project:'Agent Juridique', done:false },
+  { id:'a2', title:'Créer la structure de dossiers du vault Obsidian', detail:'Installer Templater, Dataview, Tasks', urgency:'urgent', project:'Second Cerveau', done:false },
+  { id:'a3', title:'Installer n8n en local + tester premier webhook', detail:'Tester Tally → n8n → Notion', urgency:'semaine', project:'Agent Juridique', done:false },
+  { id:'a4', title:'Rédiger la fiche de positionnement du cabinet conseil', detail:'Offre, cibles, tarifs indicatifs', urgency:'semaine', project:'Cabinet IA', done:false },
+  { id:'a5', title:'Créer compte OpenRouter + premier appel API Python', detail:'Tester Claude ou Mistral depuis Python', urgency:'mois', project:'Interfaces IA', done:false }
+];
+
+const ROADMAP = [
+  { icon:'🔨', period:'Maintenant → M2', name:'Phase 1 — Fondations', current:true,
+    items:['Vault Obsidian structuré et peuplé','MVP intake juridique (Tally → n8n → Notion)','Positionnement cabinet conseil défini','Premier POC pour client avocat'] },
+  { icon:'🚀', period:'M2 → M5', name:'Phase 2 — MVP & Démos', current:false,
+    items:['Agent juridique complet (tous modules)','Interface portail client opérationnelle','RAG local sur vault Obsidian (Ollama)','Premier POC cabinet présenté à un prospect'] },
+  { icon:'⚡', period:'M5 → M9', name:'Phase 3 — Montée en puissance', current:false,
+    items:['Coffre-fort IA souverain déployé','Premier client cabinet sécurisé','Jarvis Phase 2 (RAG Obsidian)','Revenus récurrents cabinet'] },
+  { icon:'🎯', period:'M9 → M12', name:'Phase 4 — Consolidation', current:false,
+    items:['Trading IA sandbox validé','Jarvis Phase 3 (agent + mémoire)','Stage banque / finance / data décroché','Cabinet en autonomie partielle'] }
+];
+
+// =============================================
+// RENDER
+// =============================================
+
+function renderProjectMini(p) {
+  return `
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);">
+      <span style="font-size:18px">${p.icon}</span>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.name}</div>
+        <div style="font-size:10px;color:var(--text3);margin-top:2px">${p.type}</div>
+      </div>
+      <span class="status-badge ${p.status}">${p.statusLabel}</span>
+    </div>
+    <div class="prog-bar" style="margin:4px 0 2px"><div class="prog-bar-fill ${p.colorClass}" style="width:${p.progress}%"></div></div>
+  `;
+}
+
+function renderProjectCard(p) {
+  const tags = p.stack.map((t,i) => `<span class="tag ${p.stackClasses[i]||''}">${t}</span>`).join('');
+  return `
+    <div class="project-card priority-${p.priority}" onclick="openModal('${p.id}')">
+      <div class="project-header">
+        <div class="project-icon">${p.icon}</div>
+        <div><div class="project-name">${p.name}</div><div class="project-type">${p.type}</div></div>
+      </div>
+      <div class="project-desc">${p.desc}</div>
+      <div class="project-stack">${tags}</div>
+      <div class="project-footer">
+        <span class="status-badge ${p.status}">${p.statusLabel}</span>
+        <span style="font-size:11px;color:var(--accent);font-weight:700">${p.progress}%</span>
+      </div>
+      <div class="prog-bar"><div class="prog-bar-fill ${p.colorClass}" style="width:${p.progress}%"></div></div>
+    </div>
+  `;
+}
+
+function renderAction(a, withCheck = true) {
+  const ul = { urgent:'URGENT', semaine:'CETTE SEMAINE', mois:'CE MOIS' };
+  return `
+    <div class="action-item ${a.done?'done':''}" onclick="toggleAction('${a.id}')">
+      ${withCheck ? `<div class="action-checkbox">${a.done?'✓':''}</div>` : ''}
+      <div class="action-body">
+        <div class="action-title">${a.title}</div>
+        <div class="action-meta">${a.detail} · ${a.project}</div>
+        <div class="action-badges"><span class="urgency-badge ${a.urgency}">${ul[a.urgency]}</span></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderAll() {
+  // Snapshot
+  const snap = document.getElementById('projects-snapshot');
+  if (snap) snap.innerHTML = PROJECTS.map(p => renderProjectMini(p)).join('');
+
+  // Dashboard actions
+  const da = document.getElementById('dashboard-actions');
+  if (da) {
+    const top = ACTIONS.filter(a => !a.done).slice(0, 3);
+    da.innerHTML = top.length
+      ? top.map(a => renderAction(a)).join('')
+      : '<div style="text-align:center;padding:16px;font-size:11px;color:var(--accent3)">✓ Toutes les actions urgentes sont complétées !</div>';
+  }
+
+  // Projects grid
+  const pg = document.getElementById('projects-grid');
+  if (pg) pg.innerHTML = PROJECTS.map(p => renderProjectCard(p)).join('');
+
+  // Roadmap
+  const rm = document.getElementById('roadmap-content');
+  if (rm) rm.innerHTML = ROADMAP.map(ph => `
+    <div class="roadmap-phase">
+      <div class="phase-dot ${ph.current?'current':''}">${ph.icon}</div>
+      <div class="phase-content">
+        <div class="phase-period">${ph.period}</div>
+        <div class="phase-name">${ph.name}${ph.current?' <span style="color:var(--accent);font-size:10px">← EN COURS</span>':''}</div>
+        ${ph.items.map(i => `<div class="phase-item">${i}</div>`).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  // Actions list
+  const al = document.getElementById('actions-list');
+  if (al) al.innerHTML = ACTIONS.map(a => renderAction(a)).join('');
+
+  updateActionStats();
+}
+
+function updateActionStats() {
+  const done = ACTIONS.filter(a => a.done).length;
+  const total = ACTIONS.length;
+  const pct = Math.round((done/total)*100);
+  const el = id => document.getElementById(id);
+  if (el('urgent-count')) el('urgent-count').textContent = total - done;
+  if (el('urgent-done-sub')) el('urgent-done-sub').textContent = `${done} complétée${done>1?'s':''}`;
+  if (el('urgent-bar')) el('urgent-bar').style.width = pct + '%';
+  if (el('actions-label')) el('actions-label').textContent = `${done} / ${total} complétées`;
+}
+
+function toggleAction(id) {
+  const a = ACTIONS.find(x => x.id === id);
+  if (a) { a.done = !a.done; renderAll(); }
+}
+
+function resetActions() {
+  ACTIONS.forEach(a => a.done = false);
+  renderAll();
+}
+
+// =============================================
+// MODAL
+// =============================================
+
+function openModal(id) {
+  const p = PROJECTS.find(x => x.id === id);
+  if (!p) return;
+  const d = p.details;
+  let html = `<div class="modal-title"><span style="font-size:28px">${p.icon}</span>${p.name}</div>`;
+  html += `<div style="margin-bottom:16px"><span class="status-badge ${p.status}">${p.statusLabel}</span></div>`;
+
+  const section = (label, content) => `<div class="modal-section"><div class="modal-label">${label}</div><div class="modal-content">${content}</div></div>`;
+  const list = (items) => items.map(i => `<div class="phase-item" style="font-size:12px;color:var(--text2)">${i}</div>`).join('');
+
+  if (d.objectif) html += section('Objectif', d.objectif);
+  if (d.offre) html += section('Offre', d.offre);
+  if (d.cibles) html += section('Cibles', d.cibles);
+  if (d.produit) html += section('Produit phare', `<span style="color:var(--accent3)">${d.produit}</span>`);
+  if (d.fonctionnalites) html += `<div class="modal-section"><div class="modal-label">Fonctionnalités</div>${list(d.fonctionnalites)}</div>`;
+  if (d.modules) html += `<div class="modal-section"><div class="modal-label">Modules</div>${list(d.modules)}</div>`;
+  if (d.architecture) html += `<div class="modal-section"><div class="modal-label">Architecture / Structure</div>${list(d.architecture)}</div>`;
+  if (d.livrables) html += `<div class="modal-section"><div class="modal-label">Livrables</div>${list(d.livrables)}</div>`;
+  if (d.mvp) html += section('MVP immédiat', `<span style="color:var(--accent)">${d.mvp}</span>`);
+  if (d.stack) html += section('Stack technique', d.stack);
+  if (d.futur) html += section('Objectif futur', d.futur);
+  if (d.important) html += `<div class="alert-box warn" style="margin-top:12px">${d.important}</div>`;
+  if (d.statut) html += section('Statut actuel', `<span style="color:var(--warn)">${d.statut}</span>`);
+
+  html += `<div class="prog-bar" style="margin-top:20px"><div class="prog-bar-fill ${p.colorClass}" style="width:${p.progress}%"></div></div>`;
+  html += `<div style="text-align:right;font-size:10px;color:var(--text3);margin-top:4px">Progression estimée : ${p.progress}%</div>`;
+
+  document.getElementById('modal-body').innerHTML = html;
+  document.getElementById('project-modal').classList.add('open');
+}
+
+function closeModal() { document.getElementById('project-modal').classList.remove('open'); }
+function closeModalOverlay(e) { if (e.target.id === 'project-modal') closeModal(); }
+
+// =============================================
+// NAVIGATION
+// =============================================
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => {
+    p.classList.remove('active');
+    p.style.display = '';
+  });
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+
+  const page = document.getElementById(name + '-page');
+  if (page) page.classList.add('active');
+
+  // Chat needs flex
+  if (name === 'chat') {
+    page.style.display = 'flex';
+  }
+
+  // Highlight nav
+  const labels = { dashboard:'SITUATION', projects:'PROJETS', roadmap:'ROADMAP', actions:'ACTIONS', chat:'CHAT' };
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    if (b.textContent.trim() === labels[name]) b.classList.add('active');
+  });
+}
+
+// =============================================
+// CLOCK
+// =============================================
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('fr-FR');
+  const days = ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+  const months = ['Jan','Fév','Mar','Avr','Mai','Juin','Juil','Aoû','Sep','Oct','Nov','Déc'];
+  document.getElementById('date-display').textContent =
+    `${days[now.getDay()]} ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// =============================================
+// CHAT IA
+// =============================================
+
+const SYSTEM_PROMPT = `Tu es JARVIS, l'assistant IA personnel de Rayane Belbagra. Tu as accès à son contexte complet et réponds toujours en français.
+
+## PROFIL
+- Formation : M1 Analyse et Politique Économique (APE) — Université Lyon 2
+- Spécialisation : Économétrie appliquée, Data science, Finance quantitative
+- Expérience terrain : Data processing, milieu juridique (cabinet d'avocats)
+- Objectif : Stage puis poste en banque / finance / data / legaltech
+- Projet entrepreneurial : Cabinet de conseil en outils IA numériques
+
+## NIVEAU TECHNIQUE
+Étudiant avancé, pas ingénieur senior. Bonne base en Python, R, SQL, n8n, HTML/JS. Capable d'apprendre vite avec explications claires et structurées.
+
+## COMPÉTENCES
+- Python (pandas, numpy, scikit-learn, matplotlib), R, Stata, SAS, EViews
+- SQL, BigQuery, Docker (bases), Git
+- n8n, LLM/Prompting (OpenRouter, Anthropic), RAG/LlamaIndex (débutant), Ollama, HTML/JS
+
+## PROJETS (par priorité)
+1. CABINET DE CONSEIL IA (transversal) — structuration, offre phare = coffre-fort IA juridique
+2. COFFRE-FORT IA JURIDIQUE — RAG souverain privé pour avocats, LlamaIndex+Ollama+FastAPI, RGPD
+3. AGENT AUTOMATION JURIDIQUE (MVP URGENT) — n8n+Tally+Notion+Drive+OpenRouter, secrétariat automatisé
+4. SECOND CERVEAU OBSIDIAN — vault structuré, base future RAG local
+5. INTERFACES & APPS IA — portail client, dashboard cabinet, Jarvis v1 réalisé
+6. AI BROKER & TRADING IA — veille uniquement, sandbox, aucun argent réel
+
+## ROADMAP
+- Phase 1 (maintenant→M2) : Vault Obsidian + MVP intake juridique + positionnement cabinet
+- Phase 2 (M2→M5) : Agent juridique complet + portail client + RAG local
+- Phase 3 (M5→M9) : Coffre-fort souverain + 1er client + Jarvis v2
+- Phase 4 (M9→M12) : Trading sandbox + Jarvis v3 + stage banque/finance
+
+## CONTRAINTES
+- Temps limité (master à plein temps), budget serré (open-source prioritaire)
+- MVP d'abord toujours, synergies entre projets, chaque projet = démo recruteurs
+
+## CONVENTIONS DE RÉPONSE
+- Toujours en français
+- Structuré et pédagogique, niveau master avancé
+- MVP simple AVANT version complexe
+- Distinguer INDISPENSABLE vs NICE TO HAVE
+- Code : PEP8, type hints, docstrings courtes, commentaires en français pour blocs logiques`;
+
+let apiKey = localStorage.getItem('jarvis_api_key') || '';
+let chatHistory = [];
+let isLoading = false;
+
+function saveApiKey() {
+  const input = document.getElementById('api-key-input');
+  const key = input.value.trim();
+  if (key && key.startsWith('sk-ant-')) {
+    apiKey = key;
+    localStorage.setItem('jarvis_api_key', key);
+    input.value = '••••••••••••••••••••••';
+    appendMsg('system', '✓ Clé API enregistrée localement. Je suis prêt, Rayane !');
+  } else {
+    appendMsg('system', '⚠️ Format invalide. La clé doit commencer par <code>sk-ant-</code>');
+  }
+}
+
+function clearApiKey() {
+  apiKey = '';
+  localStorage.removeItem('jarvis_api_key');
+  document.getElementById('api-key-input').value = '';
+  appendMsg('system', 'Clé effacée.');
+}
+
+function appendMsg(role, content) {
+  const el = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  if (role === 'system') {
+    div.innerHTML = `<div style="text-align:center;font-size:11px;color:var(--text3);padding:8px;letter-spacing:1px">${content}</div>`;
+  } else {
+    const isUser = role === 'user';
+    div.className = `message ${isUser ? 'user' : ''}`;
+    div.innerHTML = `
+      <div class="msg-avatar ${isUser?'user':'ai'}">${isUser?'👤':'🤖'}</div>
+      <div class="msg-bubble">${fmt(content)}</div>
+    `;
+  }
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+function fmt(text) {
+  return text
+    .replace(/```[\w]*\n([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
+    .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong style="color:var(--text)">$1</strong>')
+    .replace(/^#{1,3} (.+)/gm, '<strong style="color:var(--accent);display:block;margin:8px 0 4px">$1</strong>')
+    .replace(/\n\n/g, '<br><br>')
+    .replace(/\n/g, '<br>');
+}
+
+async function sendMessage() {
+  if (isLoading) return;
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  if (!apiKey) { appendMsg('system', '⚠️ Entre ta clé API Anthropic pour activer le chat.'); return; }
+
+  input.value = '';
+  input.style.height = 'auto';
+  appendMsg('user', msg);
+  chatHistory.push({ role:'user', content:msg });
+
+  const typingEl = document.createElement('div');
+  typingEl.className = 'message';
+  typingEl.id = 'typing';
+  typingEl.innerHTML = `
+    <div class="msg-avatar ai">🤖</div>
+    <div class="typing-indicator">
+      <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+    </div>
+  `;
+  document.getElementById('chat-messages').appendChild(typingEl);
+  document.getElementById('chat-messages').scrollTop = 99999;
+
+  isLoading = true;
+  document.getElementById('send-btn').disabled = true;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-5',
+        max_tokens: 2048,
+        system: SYSTEM_PROMPT,
+        messages: chatHistory
+      })
+    });
+
+    const data = await resp.json();
+    document.getElementById('typing')?.remove();
+
+    if (resp.ok) {
+      const reply = data.content[0].text;
+      chatHistory.push({ role:'assistant', content:reply });
+      appendMsg('assistant', reply);
+    } else {
+      appendMsg('system', `❌ Erreur API : ${data.error?.message || JSON.stringify(data.error)}`);
+      chatHistory.pop();
+    }
+  } catch(err) {
+    document.getElementById('typing')?.remove();
+    appendMsg('system', `❌ Erreur réseau : ${err.message}`);
+    chatHistory.pop();
+  } finally {
+    isLoading = false;
+    document.getElementById('send-btn').disabled = false;
+  }
+}
+
+// =============================================
+// INIT
+// =============================================
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderAll();
+
+  if (apiKey) document.getElementById('api-key-input').value = '••••••••••••••••••••••';
+
+  const chatInput = document.getElementById('chat-input');
+  chatInput.addEventListener('input', function() {
+    this.style.height = 'auto';
+    this.style.height = Math.min(this.scrollHeight, 160) + 'px';
+  });
+  chatInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+  document.getElementById('api-key-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') saveApiKey();
+  });
+
+  // Animate bars
+  setTimeout(() => {
+    document.querySelectorAll('.stat-bar-fill,.prog-bar-fill,.skill-bar-fill').forEach(el => {
+      const w = el.style.width;
+      el.style.width = '0';
+      requestAnimationFrame(() => setTimeout(() => { el.style.width = w; }, 50));
+    });
+  }, 100);
+});
+</script>
+</body>
+</html>
