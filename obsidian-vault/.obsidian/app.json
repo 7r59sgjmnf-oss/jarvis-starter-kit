@@ -1,0 +1,14 @@
+{
+  "promptDelete": false,
+  "defaultViewMode": "source",
+  "livePreview": true,
+  "legacyEditor": false,
+  "foldIndent": true,
+  "showUndoButton": false,
+  "spellcheckDictionary": [],
+  "theme": "obsidian",
+  "cssTheme": "",
+  "translucency": false,
+  "nativeMenus": false,
+  "tabSize": 2
+}

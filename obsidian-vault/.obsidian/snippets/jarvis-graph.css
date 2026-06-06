@@ -1,0 +1,88 @@
+/* ============================================================
+   JARVIS — Thème Graph View Neural Network
+   Inspiré de l'interface Iron Man / Obsidian Graph
+   ============================================================ */
+
+/* ── Fond du graph view ── */
+.graph-view.color-fill-highlight { color: #00c8ff; }
+.graph-view.color-fill           { color: #0d1424; }
+.graph-view.color-circle         { color: #1a2d4a; }
+.graph-view.color-line           { color: #0a2040; }
+.graph-view.color-text           { color: #b8d4f0; }
+.graph-view.color-fill-tag       { color: #a855f7; }
+.graph-view.color-fill-attachment{ color: #4a7090; }
+.graph-view.color-fill-unresolved{ color: #1a3050; }
+
+/* ── Fond global de l'app en mode dark ── */
+body {
+  --background-primary:          #020812;
+  --background-primary-alt:      #060f1e;
+  --background-secondary:        #081428;
+  --background-secondary-alt:    #0a1a30;
+  --background-modifier-border:  #0a2040;
+  --background-modifier-hover:   rgba(0,200,255,0.06);
+  --background-modifier-active-hover: rgba(0,200,255,0.1);
+
+  --text-normal:       #b8d4f0;
+  --text-muted:        #4a7090;
+  --text-faint:        #1a3050;
+  --text-accent:       #00c8ff;
+  --text-accent-hover: #33d4ff;
+  --text-on-accent:    #020812;
+
+  --interactive-accent:       #00c8ff;
+  --interactive-accent-hover: #33d4ff;
+  --interactive-normal:       #0a2040;
+  --interactive-hover:        #0d2a50;
+
+  --scrollbar-bg:        rgba(0,200,255,0.04);
+  --scrollbar-thumb-bg:  rgba(0,200,255,0.15);
+
+  --font-monospace: 'SF Mono', 'Fira Code', Consolas, monospace;
+}
+
+/* ── Sidebar & panneaux ── */
+.nav-folder-title,
+.nav-file-title      { color: var(--text-muted); font-size: 12px; }
+.nav-file-title.is-active { color: var(--text-accent); }
+
+.workspace-leaf-content { background: var(--background-primary); }
+
+/* ── Tags colorés par catégorie ── */
+.tag[href="#jarvis"]    { background: rgba(0,200,255,0.15);  color: #00c8ff; border: 1px solid rgba(0,200,255,0.3);  }
+.tag[href="#projet"]    { background: rgba(255,51,102,0.12); color: #ff3366; border: 1px solid rgba(255,51,102,0.3); }
+.tag[href="#tech"]      { background: rgba(0,136,204,0.12);  color: #0088cc; border: 1px solid rgba(0,136,204,0.3);  }
+.tag[href="#juridique"] { background: rgba(255,140,0,0.12);  color: #ff8c00; border: 1px solid rgba(255,140,0,0.3);  }
+.tag[href="#finance"]   { background: rgba(0,255,157,0.12);  color: #00ff9d; border: 1px solid rgba(0,255,157,0.3);  }
+.tag[href="#academique"]{ background: rgba(168,85,247,0.12); color: #a855f7; border: 1px solid rgba(168,85,247,0.3); }
+
+/* ── Titres de notes ── */
+.cm-header-1 { color: #00c8ff; font-size: 1.6em; }
+.cm-header-2 { color: #b8d4f0; font-size: 1.3em; }
+.cm-header-3 { color: #6a8ab0; font-size: 1.1em; }
+
+/* ── Liens internes (= connexions du graphe) ── */
+.cm-hmd-internal-link { color: #00c8ff; }
+.internal-link        { color: #00c8ff; text-decoration: none; border-bottom: 1px solid rgba(0,200,255,0.3); }
+.internal-link:hover  { color: #33d4ff; border-bottom-color: #00c8ff; }
+
+/* ── Callouts JARVIS ── */
+.callout[data-callout="jarvis"] {
+  --callout-color: 0, 200, 255;
+  --callout-icon: "🤖";
+}
+.callout[data-callout="projet"] {
+  --callout-color: 255, 51, 102;
+  --callout-icon: "🎯";
+}
+.callout[data-callout="tech"] {
+  --callout-color: 0, 136, 204;
+  --callout-icon: "⚙️";
+}
+.callout[data-callout="warning"] {
+  --callout-color: 245, 158, 11;
+}
+
+/* ── Scrollbar fine ── */
+::-webkit-scrollbar       { width: 4px; }
+::-webkit-scrollbar-thumb { background: rgba(0,200,255,0.2); border-radius: 2px; }

@@ -1,0 +1,9 @@
+{
+  "interfaceFontFamily": "",
+  "textFontFamily": "",
+  "monospaceFontFamily": "",
+  "baseFontSize": 16,
+  "enabledCssSnippets": ["jarvis-graph"],
+  "cssTheme": "Minimal",
+  "theme": "obsidian"
+}
