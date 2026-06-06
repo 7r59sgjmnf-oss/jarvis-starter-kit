@@ -1,0 +1,59 @@
+{
+  "version": "1.0",
+  "workspace": "jarvis-starter-kit",
+  "owner": "Rayane Belbagra",
+
+  "prime": {
+    "enabled": true,
+    "loadOnStart": [
+      "CLAUDE.md",
+      "CONTEXT.md",
+      "HISTORY.md",
+      "context/import/",
+      "livrables/README.md"
+    ],
+    "confirmationRequired": true
+  },
+
+  "directories": {
+    "inputs": "context/import/",
+    "outputs": "livrables/",
+    "commands": ".claude/commands/",
+    "skills": ".claude/skills/"
+  },
+
+  "outputScopes": [
+    "cabinet-ia",
+    "legaltech",
+    "applications",
+    "interfaces",
+    "finance-trading",
+    "academique"
+  ],
+
+  "namingConvention": "YYYY-MM-DD_nom-du-livrable_v{n}.ext",
+
+  "commitConvention": {
+    "format": "type(scope): message",
+    "types": ["feat", "fix", "docs", "workflow", "data", "rag", "ui", "config", "chore", "wip"],
+    "scopes": ["jarvis", "intake", "coffre", "cabinet", "obsidian", "trading", "portail", "api", "global"]
+  },
+
+  "rules": {
+    "neverMixSourceAndOutput": true,
+    "neverCommitSecrets": true,
+    "alwaysVersionOutputs": true,
+    "signalMissingInfoBeforeExecution": true,
+    "checkHistoryBeforeStarting": true
+  },
+
+  "stack": {
+    "llm": ["claude-sonnet", "ollama/mistral", "openrouter"],
+    "automation": ["n8n", "tally.so"],
+    "rag": ["llamaindex", "ollama", "nomic-embed-text"],
+    "backend": ["fastapi", "python3"],
+    "frontend": ["html", "css", "js"],
+    "data": ["pandas", "numpy", "scikit-learn", "r", "stata"],
+    "infra": ["docker", "git", "vps-souverain"]
+  }
+}

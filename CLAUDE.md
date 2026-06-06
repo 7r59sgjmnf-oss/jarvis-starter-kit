@@ -4,6 +4,43 @@
 
 ---
 
+## 🔴 PRIME — Chargement initial obligatoire
+
+> **À exécuter avant toute production, sans exception.**
+
+### Séquence de démarrage
+
+1. **Charger dans cet ordre :**
+   - `CLAUDE.md` (ce fichier) — profil, projets, conventions
+   - `CONTEXT.md` — situation détaillée, outils, décisions
+   - `HISTORY.md` — journal de bord, jalons atteints
+   - `context/import/` — scanner les documents sources disponibles
+   - `livrables/README.md` — conventions de nommage et rangement
+
+2. **Repérer et mémoriser la structure :**
+   - `context/import/` → inputs fournis par Rayane (ne jamais modifier)
+   - `livrables/` → tous les outputs produits (cabinet-ia · legaltech · applications · interfaces · finance-trading · academique)
+   - `.claude/commands/` → slash commands réutilisables
+   - `.claude/skills/` → compétences spécialisées par domaine
+
+3. **Résumer l'état du workspace** avant de commencer : projets actifs, dernière entrée HISTORY.md, fichiers présents dans context/import/.
+
+### Règles de fonctionnement permanentes
+
+- ❌ Ne jamais mélanger fichiers source et livrables
+- 📁 Toujours ranger les outputs dans le bon sous-dossier de `livrables/`
+- 📛 Respecter la convention de nommage : `AAAA-MM-JJ_nom-du-livrable_v1.ext`
+- 🔍 Vérifier l'historique et le contexte avant de commencer une tâche
+- ⚠️ Signaler les informations manquantes **avant** d'exécuter
+- 🔐 Ne jamais écrire de clé API dans un fichier versionné
+
+### Confirmation attendue
+
+Avant toute tâche, répondre :
+> "✅ Workspace chargé — [résumé en 3 lignes] — Prêt. Quelle est ta demande ?"
+
+---
+
 ## 1. PROFIL UTILISATEUR
 
 **Nom :** Rayane  
