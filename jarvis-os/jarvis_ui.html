@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS v2.0 — Rayane</title>
+<style>
+:root {
+  --bg: #020812;
+  --bg2: #060f1e;
+  --panel: #081428;
+  --border: #0a2040;
+  --cyan: #00c8ff;
+  --cyan2: #0088bb;
+  --cyan-dim: rgba(0,200,255,0.08);
+  --green: #00ff9d;
+  --green-dim: rgba(0,255,157,0.08);
+  --orange: #ff8c00;
+  --red: #ff3366;
+  --text: #b8d4f0;
+  --text2: #4a7090;
+  --text3: #1a3050;
+  --glow-cyan: 0 0 30px rgba(0,200,255,0.25);
+  --glow-green: 0 0 20px rgba(0,255,157,0.2);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+
+body {
+  font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* ── SCAN LINES ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background: repeating-linear-gradient(0deg,
+    transparent, transparent 3px,
+    rgba(0,200,255,0.008) 3px, rgba(0,200,255,0.008) 4px);
+  pointer-events: none; z-index: 0;
+}
+
+/* ── LAYOUT ── */
+.layout {
+  position: relative; z-index: 1;
+  display: grid;
+  grid-template-columns: 280px 1fr 220px;
+  grid-template-rows: 60px 1fr 80px;
+  width: 100vw; height: 100vh;
+  gap: 0;
+}
+
+/* ── HEADER ── */
+.header {
+  grid-column: 1 / -1;
+  display: flex; align-items: center;
+  padding: 0 24px; gap: 20px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(2,8,18,0.95);
+  backdrop-filter: blur(10px);
+}
+
+.logo {
+  font-size: 22px; font-weight: 900;
+  letter-spacing: 6px; color: var(--cyan);
+  text-shadow: 0 0 30px rgba(0,200,255,0.7);
+  flex-shrink: 0;
+}
+
+.header-status {
+  display: flex; gap: 20px;
+  font-size: 10px; letter-spacing: 2px;
+  color: var(--text2);
+}
+
+.status-item { display: flex; align-items: center; gap: 6px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.dot.green { background: var(--green); box-shadow: 0 0 8px var(--green); animation: blink 2s infinite; }
+.dot.cyan  { background: var(--cyan);  box-shadow: 0 0 8px var(--cyan); }
+.dot.orange{ background: var(--orange); }
+.dot.red   { background: var(--red); }
+
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+.header-time { margin-left: auto; font-size: 13px; color: var(--cyan); letter-spacing: 2px; }
+
+/* ── LEFT PANEL ── */
+.left-panel {
+  grid-row: 2;
+  border-right: 1px solid var(--border);
+  background: var(--bg2);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+
+.panel-title {
+  font-size: 9px; letter-spacing: 3px;
+  color: var(--text3); text-transform: uppercase;
+  padding: 14px 16px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* HUD Circle */
+.hud-circle {
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  position: relative;
+}
+
+.hud-circle svg {
+  width: 180px; height: 180px;
+  transform-origin: center;
+}
+
+.arc-outer { animation: spin 8s linear infinite; }
+.arc-mid   { animation: spin-rev 5s linear infinite; }
+.arc-inner { animation: spin 3s linear infinite; }
+
+@keyframes spin     { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+@keyframes spin-rev { from{transform:rotate(360deg)} to{transform:rotate(0deg)} }
+
+.hud-center {
+  position: absolute;
+  display: flex; flex-direction: column; align-items: center;
+  font-size: 10px; letter-spacing: 1px; color: var(--text2);
+}
+
+.hud-center span {
+  font-size: 24px; font-weight: 900;
+  color: var(--cyan);
+  text-shadow: 0 0 20px rgba(0,200,255,0.8);
+  display: block; letter-spacing: 4px;
+}
+
+/* Projets sidebar */
+.project-list { flex: 1; overflow-y: auto; padding: 8px; }
+.project-list::-webkit-scrollbar { width: 3px; }
+.project-list::-webkit-scrollbar-thumb { background: var(--border); }
+
+.proj-item {
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  margin-bottom: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.proj-item:hover { border-color: var(--border); background: var(--cyan-dim); }
+.proj-name { font-size: 11px; color: var(--text); margin-bottom: 3px; font-weight: 600; }
+.proj-status { font-size: 9px; color: var(--text2); letter-spacing: 1px; }
+.proj-bar { height: 2px; background: var(--border); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+.proj-fill { height: 100%; border-radius: 2px; transition: width 1s ease; }
+
+.proj-item.p1 .proj-fill { background: var(--red); }
+.proj-item.p2 .proj-fill { background: var(--orange); }
+.proj-item.p3 .proj-fill { background: var(--cyan); }
+.proj-item.p4 .proj-fill { background: var(--green); }
+
+/* ── MAIN CHAT ── */
+.main {
+  grid-row: 2;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Background holographic effect */
+.main::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 50%, rgba(0,100,180,0.04) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 30%, rgba(0,200,100,0.03) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.chat-messages {
+  flex: 1; overflow-y: auto; padding: 20px;
+  display: flex; flex-direction: column; gap: 16px;
+  position: relative; z-index: 1;
+}
+
+.chat-messages::-webkit-scrollbar { width: 4px; }
+.chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.msg { display: flex; gap: 12px; animation: fadeUp 0.3s ease; }
+.msg.user { flex-direction: row-reverse; }
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+.msg-avatar {
+  width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; border: 1px solid var(--border);
+}
+.msg-avatar.jarvis {
+  border-color: var(--cyan2);
+  background: rgba(0,200,255,0.05);
+  box-shadow: 0 0 15px rgba(0,200,255,0.15);
+}
+.msg-avatar.user { border-color: var(--green); background: rgba(0,255,157,0.05); }
+
+.msg-content { max-width: 70%; }
+
+.msg-bubble {
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 13px; line-height: 1.7;
+  border: 1px solid var(--border);
+}
+.msg.jarvis .msg-bubble {
+  background: var(--panel);
+  border-color: rgba(0,200,255,0.15);
+}
+.msg.user .msg-bubble {
+  background: rgba(0,255,157,0.05);
+  border-color: rgba(0,255,157,0.2);
+  text-align: right;
+}
+
+.msg-bubble code {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 1px 6px; border-radius: 3px;
+  font-size: 11px; color: var(--cyan);
+}
+.msg-bubble pre {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px; padding: 12px;
+  overflow-x: auto; margin: 8px 0;
+  font-size: 11px; color: var(--green);
+}
+
+.msg-time { font-size: 9px; color: var(--text3); margin-top: 4px; letter-spacing: 1px; }
+.msg.user .msg-time { text-align: right; }
+
+/* Tool chips */
+.tool-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tool-chip {
+  font-size: 9px; padding: 3px 8px;
+  border: 1px solid rgba(255,140,0,0.3);
+  background: rgba(255,140,0,0.08);
+  color: var(--orange); border-radius: 20px;
+  letter-spacing: 1px;
+}
+
+/* Thinking indicator */
+.thinking { display: flex; gap: 6px; padding: 12px 16px; align-items: center; }
+.thinking-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--cyan); opacity: 0.5;
+  animation: think 1.4s ease infinite;
+}
+.thinking-dot:nth-child(2) { animation-delay: 0.2s; }
+.thinking-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes think { 0%,80%,100%{transform:scale(1);opacity:0.3} 40%{transform:scale(1.3);opacity:1} }
+
+/* ── RIGHT PANEL ── */
+.right-panel {
+  grid-row: 2;
+  border-left: 1px solid var(--border);
+  background: var(--bg2);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+
+.quick-actions { padding: 12px 10px; display: flex; flex-direction: column; gap: 6px; }
+
+.qa-btn {
+  padding: 9px 12px;
+  background: none; border: 1px solid var(--border);
+  color: var(--text2); font-family: inherit;
+  font-size: 10px; letter-spacing: 0.5px;
+  border-radius: 4px; cursor: pointer;
+  text-align: left; transition: all 0.2s;
+  display: flex; align-items: center; gap: 8px;
+}
+.qa-btn:hover { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-dim); }
+.qa-btn .qa-icon { font-size: 14px; flex-shrink: 0; }
+
+/* System meters */
+.sys-meters { padding: 12px 10px; border-top: 1px solid var(--border); }
+.meter { margin-bottom: 10px; }
+.meter-label { display: flex; justify-content: space-between; font-size: 9px; color: var(--text3); margin-bottom: 4px; letter-spacing: 1px; }
+.meter-val { color: var(--cyan); }
+.meter-bar { height: 3px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.meter-fill { height: 100%; border-radius: 3px; transition: width 1s ease; }
+.meter-fill.cpu  { background: linear-gradient(90deg, #0066cc, var(--cyan)); }
+.meter-fill.ram  { background: linear-gradient(90deg, #004499, #00aaff); }
+.meter-fill.disk { background: linear-gradient(90deg, var(--cyan2), var(--green)); }
+
+/* ── FOOTER / INPUT ── */
+.footer {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--border);
+  background: rgba(2,8,18,0.97);
+  display: flex; align-items: center;
+  padding: 0 20px; gap: 12px;
+}
+
+.voice-btn {
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 2px solid var(--border);
+  background: none; color: var(--text2);
+  font-size: 18px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s; flex-shrink: 0;
+}
+.voice-btn:hover { border-color: var(--cyan); color: var(--cyan); box-shadow: var(--glow-cyan); }
+.voice-btn.listening {
+  border-color: var(--red); color: var(--red);
+  box-shadow: 0 0 20px rgba(255,51,102,0.4);
+  animation: pulse-red 1s infinite;
+}
+@keyframes pulse-red { 0%,100%{box-shadow:0 0 10px rgba(255,51,102,0.3)} 50%{box-shadow:0 0 25px rgba(255,51,102,0.6)} }
+
+.input-wrap {
+  flex: 1; display: flex;
+  border: 1px solid var(--border); border-radius: 6px;
+  background: var(--panel);
+  transition: border-color 0.2s;
+}
+.input-wrap:focus-within { border-color: var(--cyan); box-shadow: var(--glow-cyan); }
+
+#msg-input {
+  flex: 1; background: none; border: none; outline: none;
+  color: var(--text); font-family: inherit; font-size: 13px;
+  padding: 14px 16px; resize: none;
+  min-height: 50px; max-height: 120px; line-height: 1.5;
+}
+#msg-input::placeholder { color: var(--text3); }
+
+.send-btn {
+  width: 48px; align-self: flex-end; margin: 6px;
+  height: 36px; border-radius: 4px;
+  border: 1px solid var(--cyan2);
+  background: rgba(0,200,255,0.1);
+  color: var(--cyan); cursor: pointer; font-size: 16px;
+  transition: all 0.2s; flex-shrink: 0;
+}
+.send-btn:hover { background: rgba(0,200,255,0.2); box-shadow: var(--glow-cyan); }
+.send-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+/* Waveform voice visualizer */
+.waveform {
+  display: flex; align-items: center; gap: 3px;
+  height: 30px; padding: 0 8px;
+}
+.wave-bar {
+  width: 3px; border-radius: 3px;
+  background: var(--red); opacity: 0;
+  transition: height 0.1s ease;
+}
+.voice-btn.listening ~ .input-wrap .wave-bar { opacity: 1; }
+
+/* Overlay intro */
+#intro-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  background: var(--bg);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 20px;
+}
+#intro-overlay.hidden { display: none; }
+.intro-logo {
+  font-size: 64px; font-weight: 900;
+  letter-spacing: 16px; color: var(--cyan);
+  text-shadow: 0 0 60px rgba(0,200,255,0.8);
+  animation: flicker 2s ease-in-out;
+}
+@keyframes flicker {
+  0%{opacity:0} 20%{opacity:1} 21%{opacity:0.7} 22%{opacity:1}
+  80%{opacity:1} 100%{opacity:1}
+}
+.intro-sub { font-size: 12px; letter-spacing: 6px; color: var(--text2); }
+.intro-bar {
+  width: 300px; height: 2px; background: var(--border);
+  border-radius: 2px; overflow: hidden; margin-top: 10px;
+}
+.intro-bar-fill {
+  height: 100%; background: var(--cyan);
+  width: 0; animation: load 2.5s ease forwards;
+}
+@keyframes load { to { width: 100%; } }
+</style>
+</head>
+<body>
+
+<!-- INTRO OVERLAY -->
+<div id="intro-overlay">
+  <div class="intro-logo">JARVIS</div>
+  <div class="intro-sub">JUST A RATHER VERY INTELLIGENT SYSTEM</div>
+  <div class="intro-bar"><div class="intro-bar-fill"></div></div>
+  <div style="font-size:10px;color:var(--text3);letter-spacing:2px;margin-top:8px" id="intro-status">INITIALISATION DES SYSTÈMES...</div>
+</div>
+
+<!-- LAYOUT PRINCIPAL -->
+<div class="layout">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="logo">JARVIS</div>
+    <div class="header-status">
+      <div class="status-item"><div class="dot green"></div><span id="ws-status">EN LIGNE</span></div>
+      <div class="status-item"><div class="dot cyan"></div><span>CLAUDE SONNET</span></div>
+      <div class="status-item"><div class="dot" id="voice-dot" style="background:var(--text3)"></div><span id="voice-status">VOIX PRÊTE</span></div>
+      <div class="status-item"><div class="dot orange"></div><span>OLLAMA LOCAL</span></div>
+    </div>
+    <div class="header-time" id="clock">--:--:--</div>
+  </header>
+
+  <!-- LEFT PANEL -->
+  <aside class="left-panel">
+    <div class="panel-title">Noyau central</div>
+
+    <!-- HUD animé -->
+    <div class="hud-circle">
+      <svg viewBox="0 0 180 180">
+        <!-- Cercle de fond -->
+        <circle cx="90" cy="90" r="85" fill="none" stroke="rgba(0,200,255,0.05)" stroke-width="1"/>
+        <!-- Arc externe -->
+        <g class="arc-outer" style="transform-origin:90px 90px">
+          <circle cx="90" cy="90" r="75" fill="none" stroke="rgba(0,200,255,0.3)" stroke-width="1.5"
+            stroke-dasharray="120 350" stroke-linecap="round"/>
+          <circle cx="90" cy="90" r="75" fill="none" stroke="rgba(0,200,255,0.15)" stroke-width="1"
+            stroke-dasharray="40 430" stroke-dashoffset="180" stroke-linecap="round"/>
+        </g>
+        <!-- Arc milieu -->
+        <g class="arc-mid" style="transform-origin:90px 90px">
+          <circle cx="90" cy="90" r="60" fill="none" stroke="rgba(0,255,157,0.25)" stroke-width="1.5"
+            stroke-dasharray="80 290" stroke-linecap="round"/>
+        </g>
+        <!-- Arc interne -->
+        <g class="arc-inner" style="transform-origin:90px 90px">
+          <circle cx="90" cy="90" r="45" fill="none" stroke="rgba(0,200,255,0.4)" stroke-width="1"
+            stroke-dasharray="30 250" stroke-linecap="round"/>
+        </g>
+        <!-- Centre -->
+        <circle cx="90" cy="90" r="30" fill="rgba(0,200,255,0.04)" stroke="rgba(0,200,255,0.2)" stroke-width="1"/>
+        <circle cx="90" cy="90" r="4" fill="var(--cyan)" opacity="0.8"/>
+        <!-- Points de données -->
+        <circle cx="90" cy="15" r="2" fill="rgba(0,200,255,0.6)"/>
+        <circle cx="165" cy="90" r="2" fill="rgba(0,255,157,0.6)"/>
+        <circle cx="90" cy="165" r="2" fill="rgba(0,200,255,0.4)"/>
+        <circle cx="15" cy="90" r="2" fill="rgba(0,200,255,0.4)"/>
+      </svg>
+      <div class="hud-center">
+        <span>J2</span>
+        <div style="margin-top:4px">v2.0.1</div>
+      </div>
+    </div>
+
+    <div class="panel-title" style="margin-top:4px">Projets actifs</div>
+    <div class="project-list" id="project-list">
+      <div class="proj-item p1" onclick="quickAsk('Quel est l\'état actuel du projet Agent Automation Juridique ?')">
+        <div class="proj-name">🤖 Agent Juridique</div>
+        <div class="proj-status">MVP URGENT · n8n · Tally</div>
+        <div class="proj-bar"><div class="proj-fill" style="width:15%"></div></div>
+      </div>
+      <div class="proj-item p2" onclick="quickAsk('Donne-moi un point sur le Cabinet de Conseil IA et la prochaine action à faire.')">
+        <div class="proj-name">🏢 Cabinet IA</div>
+        <div class="proj-status">Structuration · Positionnement</div>
+        <div class="proj-bar"><div class="proj-fill" style="width:10%"></div></div>
+      </div>
+      <div class="proj-item p2" onclick="quickAsk('Quelle est la prochaine étape pour le Coffre-fort IA Juridique ?')">
+        <div class="proj-name">⚖️ Coffre-fort IA</div>
+        <div class="proj-status">Architecture · LlamaIndex</div>
+        <div class="proj-bar"><div class="proj-fill" style="width:8%"></div></div>
+      </div>
+      <div class="proj-item p3" onclick="quickAsk('Comment créer rapidement la structure du vault Obsidian ?')">
+        <div class="proj-name">🧠 Second Cerveau</div>
+        <div class="proj-status">Obsidian · À créer</div>
+        <div class="proj-bar"><div class="proj-fill" style="width:5%"></div></div>
+      </div>
+      <div class="proj-item p3" onclick="quickAsk('Montre-moi le statut de Jarvis et les prochaines fonctionnalités prévues.')">
+        <div class="proj-name">⚡ JARVIS</div>
+        <div class="proj-status">v2.0 · En ligne ✓</div>
+        <div class="proj-bar"><div class="proj-fill" style="width:35%"></div></div>
+      </div>
+      <div class="proj-item p4" onclick="quickAsk('Quel est le plan pour le projet Trading IA ? Qu\'est-ce que je devrais apprendre en premier ?')">
+        <div class="proj-name">📈 Trading IA</div>
+        <div class="proj-status">Veille · Sandbox only</div>
+        <div class="proj-bar"><div class="proj-fill" style="width:5%"></div></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CHAT -->
+  <main class="main">
+    <div class="chat-messages" id="chat-messages">
+      <!-- Messages injectés par JS -->
+    </div>
+  </main>
+
+  <!-- RIGHT PANEL -->
+  <aside class="right-panel">
+    <div class="panel-title">Commandes rapides</div>
+    <div class="quick-actions">
+      <button class="qa-btn" onclick="quickAsk('Donne-moi les informations système : CPU, RAM, disque et batterie.')">
+        <span class="qa-icon">📊</span>Infos système
+      </button>
+      <button class="qa-btn" onclick="quickAsk('Fais-moi un point de situation rapide sur tous mes projets et dis-moi les 3 priorités de cette semaine.')">
+        <span class="qa-icon">🎯</span>Situation projets
+      </button>
+      <button class="qa-btn" onclick="quickAsk('Ouvre VS Code.')">
+        <span class="qa-icon">💻</span>Ouvrir VS Code
+      </button>
+      <button class="qa-btn" onclick="quickAsk('Ouvre Obsidian.')">
+        <span class="qa-icon">🧠</span>Ouvrir Obsidian
+      </button>
+      <button class="qa-btn" onclick="quickAsk('Lance une recherche sur Perplexity : dernières actualités LegalTech France 2026')">
+        <span class="qa-icon">🔍</span>Veille LegalTech
+      </button>
+      <button class="qa-btn" onclick="quickAsk('Quelle est la prochaine chose la plus importante que je devrais faire pour avancer sur mes projets ?')">
+        <span class="qa-icon">⚡</span>Prochaine priorité
+      </button>
+      <button class="qa-btn" onclick="quickAsk('Ouvre le dossier jarvis-starter-kit sur le bureau.')">
+        <span class="qa-icon">📁</span>Ouvrir workspace
+      </button>
+      <button class="qa-btn" onclick="quickAsk('Lance n8n sur http://localhost:5678')">
+        <span class="qa-icon">⚙️</span>Lancer n8n
+      </button>
+    </div>
+
+    <div class="panel-title">Ressources système</div>
+    <div class="sys-meters">
+      <div class="meter">
+        <div class="meter-label"><span>CPU</span><span class="meter-val" id="cpu-val">—</span></div>
+        <div class="meter-bar"><div class="meter-fill cpu" id="cpu-bar" style="width:0%"></div></div>
+      </div>
+      <div class="meter">
+        <div class="meter-label"><span>RAM</span><span class="meter-val" id="ram-val">—</span></div>
+        <div class="meter-bar"><div class="meter-fill ram" id="ram-bar" style="width:0%"></div></div>
+      </div>
+      <div class="meter">
+        <div class="meter-label"><span>DISQUE</span><span class="meter-val" id="disk-val">—</span></div>
+        <div class="meter-bar"><div class="meter-fill disk" id="disk-bar" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div class="panel-title">Synthèse vocale</div>
+    <div style="padding:10px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <label style="font-size:10px;color:var(--text2);letter-spacing:1px">VOIX</label>
+        <select id="voice-select" style="flex:1;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:10px;padding:4px 6px;border-radius:3px;outline:none"></select>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <label style="font-size:10px;color:var(--text2);letter-spacing:1px;white-space:nowrap">AUTO-PAROLE</label>
+        <div id="tts-toggle" onclick="toggleTTS()" style="width:32px;height:16px;border-radius:8px;background:var(--border);cursor:pointer;position:relative;transition:background 0.2s">
+          <div id="tts-knob" style="width:12px;height:12px;border-radius:50%;background:var(--text3);position:absolute;top:2px;left:2px;transition:all 0.2s"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <button class="voice-btn" id="voice-btn" onclick="toggleVoice()" title="Commande vocale">🎤</button>
+
+    <div class="input-wrap">
+      <textarea id="msg-input" placeholder="Parlez à JARVIS... (Entrée pour envoyer · Maj+Entrée = nouvelle ligne)" rows="1"></textarea>
+      <button class="send-btn" id="send-btn" onclick="sendMessage()">➤</button>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+// ============================================================
+// ÉTAT GLOBAL
+// ============================================================
+let ws = null;
+let ttsEnabled = true;
+let isListening = false;
+let recognition = null;
+let selectedVoice = null;
+let isThinking = false;
+
+// ============================================================
+// WEBSOCKET
+// ============================================================
+function connectWS() {
+  ws = new WebSocket(`ws://${location.host}/ws`);
+
+  ws.onopen = () => {
+    document.getElementById('ws-status').textContent = 'EN LIGNE';
+    document.querySelector('.dot.green').style.background = 'var(--green)';
+  };
+
+  ws.onmessage = (event) => {
+    const data = JSON.parse(event.data);
+
+    if (data.type === 'thinking') {
+      removeThinking();
+      showThinking();
+      return;
+    }
+
+    if (data.type === 'message') {
+      removeThinking();
+      isThinking = false;
+      document.getElementById('send-btn').disabled = false;
+
+      if (data.role === 'jarvis') {
+        appendMessage('jarvis', data.text, data.tools || []);
+        if (ttsEnabled && data.text) speak(data.text);
+        updateMeters();
+      }
+    }
+
+    if (data.type === 'error') {
+      removeThinking();
+      appendMessage('jarvis', `❌ Erreur : ${data.text}`, []);
+    }
+  };
+
+  ws.onclose = () => {
+    document.getElementById('ws-status').textContent = 'HORS LIGNE';
+    setTimeout(connectWS, 3000);
+  };
+}
+
+// ============================================================
+// MESSAGES
+// ============================================================
+function appendMessage(role, text, tools = []) {
+  const el = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+
+  const avatar = role === 'jarvis' ? '🤖' : '👤';
+  const avatarClass = role === 'jarvis' ? 'jarvis' : 'user';
+  const time = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
+  const toolChips = tools.length
+    ? `<div class="tool-chips">${tools.map(t => `<span class="tool-chip">⚡ ${t.name}</span>`).join('')}</div>`
+    : '';
+
+  div.innerHTML = `
+    <div class="msg-avatar ${avatarClass}">${avatar}</div>
+    <div class="msg-content">
+      <div class="msg-bubble">${formatText(text)}${toolChips}</div>
+      <div class="msg-time">${time}</div>
+    </div>
+  `;
+
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+function formatText(text) {
+  return text
+    .replace(/```(\w*)\n?([\s\S]*?)```/g, '<pre><code>$2</code></pre>')
+    .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong style="color:var(--text)">$1</strong>')
+    .replace(/^#{1,3} (.+)/gm, '<strong style="color:var(--cyan);display:block;margin:6px 0 2px">$1</strong>')
+    .replace(/\n\n/g, '<br><br>')
+    .replace(/\n/g, '<br>');
+}
+
+function showThinking() {
+  const el = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'msg jarvis'; div.id = 'thinking-msg';
+  div.innerHTML = `
+    <div class="msg-avatar jarvis">🤖</div>
+    <div class="msg-content">
+      <div class="msg-bubble">
+        <div class="thinking">
+          <div class="thinking-dot"></div>
+          <div class="thinking-dot"></div>
+          <div class="thinking-dot"></div>
+        </div>
+      </div>
+    </div>`;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+function removeThinking() {
+  document.getElementById('thinking-msg')?.remove();
+}
+
+// ============================================================
+// ENVOI
+// ============================================================
+function sendMessage() {
+  if (isThinking || !ws || ws.readyState !== WebSocket.OPEN) return;
+  const input = document.getElementById('msg-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  appendMessage('user', text);
+  ws.send(JSON.stringify({ type: 'message', text }));
+  input.value = '';
+  input.style.height = 'auto';
+  isThinking = true;
+  document.getElementById('send-btn').disabled = true;
+}
+
+function quickAsk(text) {
+  if (isThinking) return;
+  document.getElementById('msg-input').value = text;
+  sendMessage();
+}
+
+// ============================================================
+// VOIX — Reconnaissance (input)
+// ============================================================
+function toggleVoice() {
+  if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+    alert('Reconnaisssance vocale non supportée. Utilise Chrome ou Edge.');
+    return;
+  }
+
+  const btn = document.getElementById('voice-btn');
+  const dot = document.getElementById('voice-dot');
+
+  if (isListening) {
+    recognition?.stop();
+    isListening = false;
+    btn.classList.remove('listening');
+    btn.textContent = '🎤';
+    document.getElementById('voice-status').textContent = 'VOIX PRÊTE';
+    dot.style.background = 'var(--text3)';
+    return;
+  }
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR();
+  recognition.lang = 'fr-FR';
+  recognition.continuous = false;
+  recognition.interimResults = false;
+
+  recognition.onstart = () => {
+    isListening = true;
+    btn.classList.add('listening');
+    btn.textContent = '🔴';
+    document.getElementById('voice-status').textContent = 'ÉCOUTE...';
+    dot.style.background = 'var(--red)';
+    dot.style.boxShadow = '0 0 8px var(--red)';
+  };
+
+  recognition.onresult = (e) => {
+    const transcript = e.results[0][0].transcript;
+    document.getElementById('msg-input').value = transcript;
+    sendMessage();
+  };
+
+  recognition.onend = () => {
+    isListening = false;
+    btn.classList.remove('listening');
+    btn.textContent = '🎤';
+    document.getElementById('voice-status').textContent = 'VOIX PRÊTE';
+    dot.style.background = 'var(--text3)';
+    dot.style.boxShadow = 'none';
+  };
+
+  recognition.onerror = (e) => {
+    isListening = false;
+    btn.classList.remove('listening');
+    btn.textContent = '🎤';
+  };
+
+  recognition.start();
+}
+
+// ============================================================
+// SYNTHÈSE VOCALE (output)
+// ============================================================
+function loadVoices() {
+  const voices = speechSynthesis.getVoices();
+  const sel = document.getElementById('voice-select');
+  sel.innerHTML = '';
+  const frVoices = voices.filter(v => v.lang.startsWith('fr'));
+  const list = frVoices.length ? frVoices : voices.slice(0, 8);
+  list.forEach((v, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = v.name;
+    sel.appendChild(opt);
+  });
+  if (list.length) selectedVoice = list[0];
+  sel.onchange = () => { selectedVoice = list[parseInt(sel.value)]; };
+}
+
+speechSynthesis.onvoiceschanged = loadVoices;
+loadVoices();
+
+function speak(text) {
+  if (!ttsEnabled) return;
+  speechSynthesis.cancel();
+  const clean = text
+    .replace(/```[\s\S]*?```/g, 'code omis')
+    .replace(/`[^`]+`/g, '')
+    .replace(/[#*_]/g, '')
+    .replace(/https?:\/\/\S+/g, '')
+    .trim()
+    .slice(0, 500);
+  if (!clean) return;
+  const utt = new SpeechSynthesisUtterance(clean);
+  utt.lang = 'fr-FR';
+  utt.rate = 1.0; utt.pitch = 0.9; utt.volume = 0.9;
+  if (selectedVoice) utt.voice = selectedVoice;
+  speechSynthesis.speak(utt);
+}
+
+function toggleTTS() {
+  ttsEnabled = !ttsEnabled;
+  const toggle = document.getElementById('tts-toggle');
+  const knob   = document.getElementById('tts-knob');
+  toggle.style.background = ttsEnabled ? 'var(--cyan)' : 'var(--border)';
+  knob.style.left = ttsEnabled ? '18px' : '2px';
+  knob.style.background = ttsEnabled ? 'white' : 'var(--text3)';
+  if (!ttsEnabled) speechSynthesis.cancel();
+}
+
+// Initialiser toggle TTS
+window.addEventListener('load', () => {
+  toggleTTS(); toggleTTS(); // force état initial ON
+});
+
+// ============================================================
+// HORLOGE
+// ============================================================
+function updateClock() {
+  document.getElementById('clock').textContent =
+    new Date().toLocaleTimeString('fr-FR');
+}
+setInterval(updateClock, 1000); updateClock();
+
+// ============================================================
+// MÉTRIQUES SYSTÈME (polling simple)
+// ============================================================
+async function updateMeters() {
+  try {
+    const r = await fetch('/status');
+    // Les vraies métriques viennent via le tool get_system_info
+    // Ici on simule un rafraîchissement visuel
+  } catch {}
+}
+
+function setMeter(id, val, label) {
+  document.getElementById(id + '-val').textContent = label;
+  document.getElementById(id + '-bar').style.width = val + '%';
+}
+
+// Simulation de métriques au démarrage (remplacées par vraies données via JARVIS)
+setTimeout(() => {
+  setMeter('cpu', 20, '20%');
+  setMeter('ram', 55, '55%');
+  setMeter('disk', 40, '40%');
+}, 1500);
+
+// ============================================================
+// INPUT AUTO-RESIZE + RACCOURCIS
+// ============================================================
+const input = document.getElementById('msg-input');
+input.addEventListener('input', function () {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+
+// ============================================================
+// INTRO ANIMATION
+// ============================================================
+const steps = [
+  'SYSTÈMES COGNITIFS... OK',
+  'API ANTHROPIC... CONNECTÉE',
+  'CONTRÔLE SYSTÈME... ACTIVÉ',
+  'RECONNAISSANCE VOCALE... PRÊTE',
+  'CHARGEMENT DU CONTEXTE... OK',
+  'JARVIS EN LIGNE.'
+];
+let stepIdx = 0;
+const statusEl = document.getElementById('intro-status');
+const introInterval = setInterval(() => {
+  if (stepIdx < steps.length) {
+    statusEl.textContent = steps[stepIdx++];
+  } else {
+    clearInterval(introInterval);
+    setTimeout(() => {
+      document.getElementById('intro-overlay').classList.add('hidden');
+      connectWS();
+    }, 400);
+  }
+}, 420);
+</script>
+</body>
+</html>
