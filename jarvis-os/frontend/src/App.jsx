@@ -7,7 +7,7 @@ import IntroOverlay   from './components/IntroOverlay'
 import Header         from './components/Header'
 import ChatArea       from './components/ChatArea'
 import ChatInput      from './components/ChatInput'
-import NeuralCanvas   from './components/NeuralCanvas'
+import ObsidianGraph  from './components/ObsidianGraph'
 
 // Prompts pré-câblés sur les nœuds du graphe
 const NODE_PROMPTS = {
@@ -119,10 +119,9 @@ export default function App() {
 
           {/* Canvas réseau de neurones — FOND COMPLET */}
           <div style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
-            <NeuralCanvas
+            <ObsidianGraph
               isThinking={isThinking}
               onNodeClick={handleNodeClick}
-              hoveredNode={hoveredNode}
               setHoveredNode={setHoveredNode}
             />
           </div>
